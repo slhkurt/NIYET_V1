@@ -3,11 +3,11 @@ import {SafeAreaView,View,Text,TextInput,Pressable,ActivityIndicator,ScrollView,
 import {supabase,configured} from './src/supabase';
 import {initDb,addActivity,listActivities} from './src/local-db';
 import {syncActivity} from './src/sync';
-const sections=[['niyet','Niyet'],['dua','Dua'],['quran','Kur’an'],['dhikr','Zikir']];
+const sections=[['niyet','Niyet'],['dua','Dua'],['quran','Kur’an'],['dhikr','Zikir']];\ninitDb();
 export default function App(){
  const [session,setSession]=useState(null),[email,setEmail]=useState(''),[password,setPassword]=useState('');
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[tab,setTab]=useState('niyet'),[refresh,setRefresh]=useState(0);
- useEffect(()=>{initDb();if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));
+ useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));
  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));return()=>subscription.unsubscribe();},[]);
  const activities=listActivities();
  async function auth(mode){if(!supabase)return setMessage('Önce .env içindeki Supabase bilgilerini girin.');
