@@ -1,1 +1,29 @@
-{"expo":{"name":"NİYET","slug":"niyet","version":"0.36.0","orientation":"portrait","userInterfaceStyle":"light","android":{"package":"com.niyet.mobile"}}}
+{
+  "expo": {
+    "name": "NİYET",
+    "slug": "niyet",
+    "version": "0.40.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.niyet.mobile"
+    },
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Namaz vakitlerini bulunduğun konuma göre hesaplamak için konum izni gerekir."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#365642",
+          "defaultChannel": "prayer-reminders"
+        }
+      ]
+    ]
+  }
+}
