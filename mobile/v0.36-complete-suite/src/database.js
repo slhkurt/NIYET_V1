@@ -1,0 +1,25 @@
+import * as SQLite from 'expo-sqlite';
+const db=SQLite.openDatabaseSync('niyet.db');
+export function initDb(){db.execSync(`PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS activity_events(id TEXT PRIMARY KEY,type TEXT NOT NULL,payload TEXT NOT NULL,occurred_at TEXT NOT NULL,synced INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS prayers(day TEXT NOT NULL,prayer TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,prayer));
+CREATE TABLE IF NOT EXISTS dhikr(id INTEGER PRIMARY KEY CHECK(id=1),count INTEGER NOT NULL,target INTEGER NOT NULL,label TEXT NOT NULL);
+INSERT OR IGNORE INTO dhikr(id,count,target,label) VALUES(1,0,33,'Subhanallah');
+CREATE TABLE IF NOT EXISTS quran_progress(id INTEGER PRIMARY KEY CHECK(id=1),surah TEXT NOT NULL,ayah INTEGER NOT NULL,notes TEXT NOT NULL);
+INSERT OR IGNORE INTO quran_progress(id,surah,ayah,notes) VALUES(1,'',0,'');
+`);}
+export function log(type,payload={}){const id=Date.now().toString()+'-'+Math.random().toString(36).slice(2,9);db.runSync('INSERT INTO activity_events VALUES(?,?,?,?,0)',id,type,JSON.stringify(payload),new Date().toISOString());}
+export function events(){return db.getAllSync('SELECT * FROM activity_events ORDER BY occurred_at DESC');}
+export function getPrayers(day=new Date().toISOString().slice(0,10)){return db.getAllSync('SELECT prayer,done FROM prayers WHERE day=?',[day]);}
+export function togglePrayer(prayer,day=new Date().toISOString().slice(0,10)){const r=db.getFirstSync('SELECT done FROM prayers WHERE day=? AND prayer=?',[day,prayer]);const next=r?.done?0:1;db.runSync('INSERT INTO prayers(day,prayer,done) VALUES(?,?,?) ON CONFLICT(day,prayer) DO UPDATE SET done=excluded.done',[day,prayer,next]);if(next)log('prayer_completed',{prayer,day});}
+export function dhikr(){return db.getFirstSync('SELECT count,target,label FROM dhikr WHERE id=1');}
+export function addDhikr(){db.runSync('UPDATE dhikr SET count=count+1 WHERE id=1');const d=dhikr();log('dhikr_count',{count:d.count,label:d.label});return d;}
+export function resetDhikr(label,target){db.runSync('UPDATE dhikr SET count=0,target=?,label=? WHERE id=1',[target,label]);}
+export function quranProgress(){return db.getFirstSync('SELECT surah,ayah,notes FROM quran_progress WHERE id=1');}
+export function saveQuran(surah,ayah,notes=''){db.runSync('UPDATE quran_progress SET surah=?,ayah=?,notes=? WHERE id=1',[surah,Number(ayah)||0,notes]);log('quran_bookmark',{surah,ayah:Number(ayah)||0});}
+export function setPref(k,v){db.runSync('INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',[k,JSON.stringify(v)]);}
+export function getPref(k,f=null){const r=db.getFirstSync('SELECT value FROM preferences WHERE key=?',[k]);return r?JSON.parse(r.value):f;}
+export function pending(){return db.getAllSync('SELECT * FROM activity_events WHERE synced=0');}
+export function markSynced(ids){if(!ids.length)return;db.runSync('UPDATE activity_events SET synced=1 WHERE id IN ('+ids.map(()=>'?').join(',')+')',ids);}
+export function mergeCloud(rows){for(const r of rows)db.runSync(`INSERT INTO activity_events(id,type,payload,occurred_at,synced) VALUES(?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET type=excluded.type,payload=excluded.payload,occurred_at=excluded.occurred_at,synced=1 WHERE activity_events.synced=1`,r.id,r.type,JSON.stringify(r.payload??{}),r.occurred_at);}
