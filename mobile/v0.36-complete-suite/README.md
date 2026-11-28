@@ -1,10 +1,23 @@
-# NİYET v0.36 — Complete feature suite
-Integrated Expo app: local SQLite, Supabase auth, manual activity sync, daily intentions, five-prayer check-off, dhikr counter, Quran bookmark/read tracking, weekly activity summaries and simple goal preferences.
+# NİYET v0.40 — Kur’an, Namaz ve Kişisel Plan
+
+This integrated Expo app adds online Quran reading, location-based prayer times, local scheduled reminders, and a daily personal plan to the v0.36 suite.
+
+## New features
+- **Quran reader:** 114 surah index and on-demand Arabic text + Turkish translation via AlQuranCloud API. Requires internet. Surah number 1–114, previous/next navigation, verse display.
+- **Prayer times:** device location permission + Aladhan timings endpoint, calculation method 13 (Turkey/Diyanet setting). Shows İmsak, Öğle, İkindi, Akşam and Yatsı.
+- **Daily prayer reminders:** request notification permission and schedule repeating local notifications for displayed prayer times; enable/disable controls. This is device-local scheduling, not push messaging.
+- **Personal planner:** add daily intention/task with optional note and 1–180 minute duration, mark done, remove; SQLite persisted for current device.
+- **Dashboard:** includes prayer, dhikr, Quran bookmark, daily plan and last-seven-day activity summary.
 
 ## Setup
-- Copy .env.example to .env and set Supabase project URL + anon/publishable key.
-- npm install; npx expo start
-- npm test runs pure logic tests.
+1. Copy `.env.example` to `.env` and configure Supabase URL + publishable/anon key.
+2. `npm install`
+3. `npx expo start`
+4. `npm test`
 
-## Important
-No Quran text is bundled. Quran progress is manual (surah/ayah bookmark). Prayer times are not calculated and no notifications are scheduled in this version. Expo build and real credential sync need device verification.
+## Notes / limitations
+- Quran content is fetched on demand; network connection is required. The Turkish translation identifier is `tr.diyanet`. Content provider availability may change.
+- Prayer times require foreground location permission and internet. Calculation is configured with Aladhan method 13; verify the local timetable with your preferred official source.
+- Notifications require device permission. Scheduled alerts are local repeating notifications; Android/iOS may apply battery/background restrictions.
+- Daily planner tasks are local-only and are not synced to Supabase in this milestone.
+- Android app export/device run and real API/notification testing still need to be performed in a device/build environment. No APK is included in this PR.
