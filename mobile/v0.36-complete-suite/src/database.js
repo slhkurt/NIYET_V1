@@ -9,7 +9,8 @@ INSERT OR IGNORE INTO dhikr(id,count,target,label) VALUES(1,0,33,'Subhanallah');
 CREATE TABLE IF NOT EXISTS quran_progress(id INTEGER PRIMARY KEY CHECK(id=1),surah TEXT NOT NULL,ayah INTEGER NOT NULL,notes TEXT NOT NULL);
 INSERT OR IGNORE INTO quran_progress(id,surah,ayah,notes) VALUES(1,'',0,'');
 `);}
-function uuid(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);});\nexport function log(type,payload={}){const id=uuid();db.runSync('INSERT INTO activity_events VALUES(?,?,?,?,0)',id,type,JSON.stringify(payload),new Date().toISOString());}
+function uuid(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);});
+export function log(type,payload={}){const id=uuid();db.runSync('INSERT INTO activity_events VALUES(?,?,?,?,0)',id,type,JSON.stringify(payload),new Date().toISOString());}
 export function events(){return db.getAllSync('SELECT * FROM activity_events ORDER BY occurred_at DESC');}
 export function getPrayers(day=new Date().toISOString().slice(0,10)){return db.getAllSync('SELECT prayer,done FROM prayers WHERE day=?',[day]);}
 export function togglePrayer(prayer,day=new Date().toISOString().slice(0,10)){const r=db.getFirstSync('SELECT done FROM prayers WHERE day=? AND prayer=?',[day,prayer]);const next=r?.done?0:1;db.runSync('INSERT INTO prayers(day,prayer,done) VALUES(?,?,?) ON CONFLICT(day,prayer) DO UPDATE SET done=excluded.done',[day,prayer,next]);if(next)log('prayer_completed',{prayer,day});}
