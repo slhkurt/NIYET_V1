@@ -3,7 +3,7 @@ const db = SQLite.openDatabaseSync('niyet.db');
 export function initDb() {
   db.execSync(`PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS activity_events (
-      id TEXT PRIMARY PRIMARY KEY, type TEXT NOT NULL, payload TEXT NOT NULL,
+      id TEXT PRIMARY KEY, type TEXT NOT NULL, payload TEXT NOT NULL,
       occurred_at TEXT NOT NULL, synced INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
