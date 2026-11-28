@@ -1,0 +1,1 @@
+Run `npm test` from this folder. These Node tests validate mapping and conflict-policy logic; they do not emulate SQLite, Supabase, or Expo.
