@@ -1,0 +1,3 @@
+{
+ "expo": {"name":"NİYET","slug":"niyet-v028","version":"0.28.0","orientation":"portrait","userInterfaceStyle":"light","splash":{"backgroundColor":"#f5f1e8"},"android":{"package":"com.niyet.app"},"ios":{"bundleIdentifier":"com.niyet.app"}}
+}
