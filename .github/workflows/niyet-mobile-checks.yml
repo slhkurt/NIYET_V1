@@ -1,0 +1,25 @@
+name: NİYET mobile checks
+on:
+  pull_request:
+    paths:
+      - 'mobile/v0.36-complete-suite/**'
+  push:
+    branches:
+      - niyet-v0.40-quran-prayer-planner
+jobs:
+  android-bundle-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/v0.36-complete-suite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/v0.36-complete-suite/package-lock.json
+      - run: npm install
+      - run: npm test
+      - run: npx expo install --check
+      - run: npx expo export --platform android
