@@ -4,12 +4,13 @@
     "slug": "niyet",
     "version": "0.44.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.niyet.mobile",
       "versionCode": 44
     },
     "plugins": [
+      "expo-system-ui",
       "expo-sqlite",
       [
         "expo-location",
