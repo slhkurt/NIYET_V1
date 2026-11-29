@@ -45,13 +45,17 @@ Deno.serve(withSupabase({auth:"user"},async(req:Request)=>{
     const model=Deno.env.get("NIYET_GEMINI_MODEL")||"gemini-2.5-flash";
     const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
       method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},
-      body:JSON.stringify({systemInstruction:{parts:[{text:instructions}]},contents:[{role:"user",parts:[{text:input}]}],generationConfig:{maxOutputTokens,temperature:0.7}})
+      body:JSON.stringify({systemInstruction:{parts:[{text:instructions}]},contents:[{role:"user",parts:[{text:input}]}],generationConfig:{maxOutputTokens,temperature:0.7},...(task==="question"?{tools:[{googleSearch:{}}]}:{})})
     });
     const result=await upstream.json().catch(()=>({}));
     if(!upstream.ok)return json({error:result?.error?.message||"Gemini sağlayıcısından yanıt alınamadı."},502);
-    const answer=(result?.candidates?.[0]?.content?.parts||[]).map((p:any)=>p.text||"").join("\n").trim();
+    const candidate=result?.candidates?.[0];
+    const answer=(candidate?.content?.parts||[]).map((p:any)=>p.text||"").join("\n").trim();
     if(!answer)return json({error:result?.promptFeedback?.blockReason?"İstek güvenlik filtresine takıldı.":"Gemini boş yanıt döndürdü."},502);
-    return json({answer,model,task});
+    const sources=(candidate?.groundingMetadata?.groundingChunks||[]).map((chunk:any)=>chunk.web).filter((web:any)=>web?.uri).map((web:any)=>({title:String(web.title||web.uri),url:String(web.uri)}));
+    const uniqueSources=[...new Map(sources.map((source:any)=>[source.url,source])).values()];
+    const finalAnswer=uniqueSources.length?answer+"\n\nKaynaklar:\n"+uniqueSources.map((source:any)=>"- "+source.title+": "+source.url).join("\n"):answer;
+    return json({answer:finalAnswer,sources:uniqueSources,model,task,grounded:uniqueSources.length>0});
   }catch(error){
     return json({error:error instanceof Error?error.message:"İstek tamamlanamadı."},500);
   }
