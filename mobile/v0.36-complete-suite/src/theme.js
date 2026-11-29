@@ -50,7 +50,7 @@ export const styles = StyleSheet.create({
   muted: {color: '#788579', fontSize: 13},
   counter: {alignItems: 'center', justifyContent: 'center', padding: 26, marginTop: 14, marginBottom: 8, backgroundColor: '#F2F6EF', borderRadius: 26, borderWidth: 1, borderColor: '#E3EBDD'},
   count: {fontSize: 58, fontWeight: '900', color: colors.forest, fontVariant: ['tabular-nums']},
-  nav: {flexGrow: 0, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderColor: '#E7EBE4', paddingTop: 7, paddingBottom: 8, maxHeight: 76, elevation: 14},
+  nav: {flexGrow: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderColor: '#E7EBE4', paddingTop: 7, paddingBottom: 8, maxHeight: 76, elevation: 14},
   navItem: {flex: 1, minWidth: 62, minHeight: 54, paddingHorizontal: 5, paddingVertical: 6, marginHorizontal: 2, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2},
   navActive: {backgroundColor: '#F0F5EF'},
   navLabel: {fontSize: 10, color: '#7C887D', fontWeight: '650'},
