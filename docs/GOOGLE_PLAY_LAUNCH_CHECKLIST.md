@@ -16,7 +16,8 @@
 - [ ] Confirm notification behavior and prayer-time location permission flow
 - [ ] Verify UMP consent screen and privacy options on an actual device
 - [ ] Verify no ads on Quran, dhikr, or prayer flow
-- [ ] Replace privacy-policy and Play Console contact-email placeholders with a monitored privacy/support email
+- [x] Set privacy-policy and support contact email to salih.kurt.1511@gmail.com
+- [ ] Enter the same contact email in Play Console and verify inbox access
 - [x] Document that prayer-time requests send approximate device coordinates to Aladhan API; verify this disclosure against the shipped build
 - [ ] Enable GitHub Pages in repository Settings > Pages > Build and deployment > Source: GitHub Actions
 - [ ] Verify public privacy policy URL and support page from an incognito browser
