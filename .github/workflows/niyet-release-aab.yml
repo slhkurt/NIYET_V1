@@ -45,22 +45,21 @@ jobs:
           echo "$KEYSTORE_B64" | base64 --decode > android/app/niyet-release.keystore
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path('android/app/build.gradle')
           s = p.read_text()
+          nl = chr(10)
           if 'signingConfigs {' not in s:
-              signing = """signingConfigs {
-                  release {
-                      storeFile file("niyet-release.keystore")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
-              }
-              """
-              s = re.sub(r'android\\s*\\{', lambda m: m.group(0) + '\\n' + signing, s, count=1)
+              block = '    signingConfigs {' + nl + '        release {' + nl + '            storeFile file("niyet-release.keystore")' + nl + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl + '            keyAlias System.getenv("KEY_ALIAS")' + nl + '            keyPassword System.getenv("KEY_PASSWORD")' + nl + '        }' + nl + '    }' + nl
+              s = s.replace('android {', 'android {' + nl + block, 1)
           if 'signingConfig signingConfigs.release' not in s:
-              s = re.sub(r'(buildTypes\\s*\\{\\s*release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
+              marker = 'buildTypes {'
+              start = s.find(marker)
+              if start < 0:
+                  raise SystemExit('buildTypes block not found')
+              release = s.find('release {', start)
+              if release < 0:
+                  raise SystemExit('release block not found')
+              s = s[:release] + s[release:].replace('release {', 'release {' + nl + '            signingConfig signingConfigs.release', 1)
           p.write_text(s)
           print('Configured release signing')
           PY
