@@ -69,5 +69,9 @@ export const styles = StyleSheet.create({
   storyBody: {fontSize: 15, lineHeight: 26, color: '#46574B', marginTop: 13},
   qiblaPanel: {alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F6EF', borderRadius: 22, padding: 22, marginTop: 18, borderWidth: 1, borderColor: '#E3EBDD'},
   qiblaDegree: {fontSize: 54, fontWeight: '900', color: colors.forest, fontVariant: ['tabular-nums']},
+  cityChip: {paddingHorizontal:11,paddingVertical:8,borderRadius:20,backgroundColor:'#F2F6EF',borderWidth:1,borderColor:'#E3EBDD'},
+  cityChipActive: {backgroundColor:'#1D4B37',borderColor:'#1D4B37'},
+  cityChipText: {fontSize:12,fontWeight:'700',color:'#315D46'},
+  cityChipTextActive: {color:'#FFFFFF'},
   calendarWeek: {width: '13.5%', textAlign: 'center', fontSize: 11, color: '#7A857B', paddingVertical: 7, fontWeight: '700'}
 });
