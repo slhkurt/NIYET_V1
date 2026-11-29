@@ -29,8 +29,10 @@ NİYET, büyük hedeflerden önce küçük ve samimi adımlara odaklanır. Temel
 - 1024×500 feature graphic
 - At least 2 phone screenshots (recommend 5–8 portrait screenshots)
 - App title/short/full descriptions
-- Developer/contact email
-- Privacy policy hosted on an active, public, non-editable HTTPS web page
+- Developer/contact email: salih.kurt.1511@gmail.com
+- Privacy policy hosted on an active, public, non-editable HTTPS web page: https://slhkurt.github.io/NIYET_V1/privacy-policy.html
+- Support URL: https://slhkurt.github.io/NIYET_V1/support.html
+- Support/developer contact email: salih.kurt.1511@gmail.com
 - Support contact page
 
 ## Screenshot storyboards (capture from the actual app)
