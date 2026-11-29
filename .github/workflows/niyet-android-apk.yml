@@ -1,4 +1,7 @@
 name: NİYET Android APK build
+concurrency:
+  group: niyet-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches:
