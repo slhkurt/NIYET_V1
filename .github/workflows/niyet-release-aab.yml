@@ -30,7 +30,7 @@ jobs:
           test -n "$KEY_ALIAS" || (echo "::error::Set ANDROID_KEY_ALIAS repository secret"; exit 1)
           test -n "$KEY_PASSWORD" || (echo "::error::Set ANDROID_KEY_PASSWORD repository secret"; exit 1)
       - name: Install dependencies
-        run: npm install
+        run: npm ci
         working-directory: mobile/v0.36-complete-suite
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install --non-interactive
@@ -45,22 +45,25 @@ jobs:
           echo "$KEYSTORE_B64" | base64 --decode > android/app/niyet-release.keystore
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path('android/app/build.gradle')
           s = p.read_text()
-          signing = '''    signingConfigs {
-          release {
-              storeFile file("niyet-release.keystore")
-              storePassword System.getenv("KEYSTORE_PASSWORD")
-              keyAlias System.getenv("KEY_ALIAS")
-              keyPassword System.getenv("KEY_PASSWORD")
-          }
-      }
-      '''
           if 'signingConfigs {' not in s:
-              s = s.replace('android {', 'android {\\n' + signing, 1)
+              signing = '''
+              signingConfigs {
+                  release {
+                      storeFile file("niyet-release.keystore")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              '''
+              s = re.sub(r'android\\s*\\{', lambda m: m.group(0) + '\\n' + signing, s, count=1)
           if 'signingConfig signingConfigs.release' not in s:
-              s = s.replace('buildTypes {\\n        release {', 'buildTypes {\\n        release {\\n            signingConfig signingConfigs.release', 1)
+              s = re.sub(r'(buildTypes\\s*\\{\\s*release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
           p.write_text(s)
+          print('Configured release signing')
           PY
         working-directory: mobile/v0.36-complete-suite
       - name: Build release AAB
