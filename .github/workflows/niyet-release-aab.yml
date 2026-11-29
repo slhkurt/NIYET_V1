@@ -202,6 +202,91 @@ jobs:
           print("Android Gradle namespace and release signing configuration are ready.")
           PY
 
+      - name: Force release variant to use the validated upload key
+        working-directory: mobile/v0.36-complete-suite
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/build.gradle")
+          text = path.read_text()
+          nl = chr(10)
+
+          def block_span(source, pattern):
+              match = re.search(pattern, source)
+              if not match:
+                  raise SystemExit(f"Required Gradle block missing: {pattern}")
+              opening = source.find("{", match.start(), match.end())
+              depth = 0
+              for i in range(opening, len(source)):
+                  if source[i] == "{":
+                      depth += 1
+                  elif source[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return opening, i
+              raise SystemExit("Unbalanced Gradle braces")
+
+          # Replace the entire release signing config, even if Expo generated
+          # one already. This prevents stale/debug keystore values surviving.
+          start, end = block_span(text, r"\\bsigningConfigs\\s*\\{")
+          signing_body = (
+              nl + "        debug {"
+              + nl + "            storeFile file('debug.keystore')"
+              + nl + "            storePassword 'android'"
+              + nl + "            keyAlias 'androiddebugkey'"
+              + nl + "            keyPassword 'android'"
+              + nl + "        }"
+              + nl + "        release {"
+              + nl + "            storeFile file('niyet-release.keystore')"
+              + nl + '            storePassword System.getenv("KEYSTORE_PASSWORD")'
+              + nl + '            keyAlias System.getenv("KEY_ALIAS")'
+              + nl + '            keyPassword System.getenv("KEY_PASSWORD")'
+              + nl + "        }"
+              + nl + "    "
+          )
+          text = text[:start + 1] + signing_body + text[end:]
+
+          # Explicitly remove any previous signingConfig assignment from the
+          # release build type and set the validated release config exactly once.
+          start, end = block_span(text, r"\\bbuildTypes\\s*\\{")
+          release_match = re.search(r"\\brelease\\s*\\{", text[start + 1:end])
+          if not release_match:
+              raise SystemExit("release buildType block missing")
+          rel_open = start + 1 + text[start + 1:end].find("{", release_match.start(), release_match.end())
+          depth = 0
+          rel_end = None
+          for i in range(rel_open, len(text)):
+              if text[i] == "{": depth += 1
+              elif text[i] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      rel_end = i
+                      break
+          if rel_end is None:
+              raise SystemExit("Unbalanced release buildType block")
+          body = text[rel_open + 1:rel_end]
+          body = re.sub(r"(?m)^\\s*signingConfig\\s+signingConfigs\\.\\w+\\s*\\n?", "", body)
+          body = nl + "            signingConfig signingConfigs.release" + body
+          text = text[:rel_open + 1] + body + text[rel_end:]
+          path.write_text(text)
+
+          # Fail before Gradle if the generated configuration does not contain
+          # the intended keystore and exactly one release signing assignment.
+          check = path.read_text()
+          if 'storeFile file("niyet-release.keystore")' not in check and "storeFile file('niyet-release.keystore')" not in check:
+              raise SystemExit("Release keystore path was not configured")
+          if not re.search(r"(?s)buildTypes\\s*\\{.*?release\\s*\\{\\s*signingConfig signingConfigs\\.release", check):
+              raise SystemExit("Release build type is not wired to signingConfigs.release")
+          print("Release signing configuration forcibly set to NİYET upload keystore.")
+          PY
+
       - name: Build release AAB
         working-directory: mobile/v0.36-complete-suite/android
         env:
