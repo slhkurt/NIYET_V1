@@ -45,21 +45,63 @@ jobs:
           echo "$KEYSTORE_B64" | base64 --decode > android/app/niyet-release.keystore
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           p = Path('android/app/build.gradle')
           s = p.read_text()
           nl = chr(10)
-          if 'signingConfigs {' not in s:
-              block = '    signingConfigs {' + nl + '        release {' + nl + '            storeFile file("niyet-release.keystore")' + nl + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl + '            keyAlias System.getenv("KEY_ALIAS")' + nl + '            keyPassword System.getenv("KEY_PASSWORD")' + nl + '        }' + nl + '    }' + nl
-              s = s.replace('android {', 'android {' + nl + block, 1)
-          if 'signingConfig signingConfigs.release' not in s:
-              marker = 'buildTypes {'
-              start = s.find(marker)
-              if start < 0:
-                  raise SystemExit('buildTypes block not found')
-              release = s.find('release {', start)
-              if release < 0:
-                  raise SystemExit('release block not found')
-              s = s[:release] + s[release:].replace('release {', 'release {' + nl + '            signingConfig signingConfigs.release', 1)
+
+          # Ensure a release signing config exists, even when Expo already
+          # generated a signingConfigs block containing only debug.
+          m = re.search(r'\\bsigningConfigs\\s*\\{', s)
+          if not m:
+              android = re.search(r'\\bandroid\\s*\\{', s)
+              if not android:
+                  raise SystemExit('android block not found')
+              pos = android.end()
+              s = s[:pos] + nl + '    signingConfigs {' + nl + '    }' + s[pos:]
+              m = re.search(r'\\bsigningConfigs\\s*\\{', s)
+
+          def block_end(source, open_brace):
+              depth = 0
+              for i in range(open_brace, len(source)):
+                  if source[i] == '{':
+                      depth += 1
+                  elif source[i] == '}':
+                      depth -= 1
+                      if depth == 0:
+                          return i
+              raise SystemExit('Unclosed Gradle block')
+
+          signing_open = s.find('{', m.start(), m.end())
+          signing_close = block_end(s, signing_open)
+          signing_body = s[signing_open + 1:signing_close]
+          if not re.search(r'\\brelease\\s*\\{', signing_body):
+              release_config = (
+                  nl + '        release {' + nl
+                  + '            storeFile file("niyet-release.keystore")' + nl
+                  + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl
+                  + '            keyAlias System.getenv("KEY_ALIAS")' + nl
+                  + '            keyPassword System.getenv("KEY_PASSWORD")' + nl
+                  + '        }' + nl + '    '
+              )
+              s = s[:signing_close] + release_config + s[signing_close:]
+
+          build_types = re.search(r'\\bbuildTypes\\s*\\{', s)
+          if not build_types:
+              raise SystemExit('buildTypes block not found')
+          release_match = re.search(r'\\brelease\\s*\\{', s[build_types.end():])
+          if not release_match:
+              raise SystemExit('release buildType block not found')
+          release_open = s.find('{', build_types.end() + release_match.start(),
+                                build_types.end() + release_match.end())
+          release_close = block_end(s, release_open)
+          release_body = s[release_open + 1:release_close]
+          if not re.search(r'\\bsigningConfig\\s+signingConfigs\\.release\\b', release_body):
+              s = (s[:release_open + 1] + nl
+                   + '            signingConfig signingConfigs.release'
+                   + s[release_open + 1:])
+
           p.write_text(s)
           print('Configured release signing')
           PY
