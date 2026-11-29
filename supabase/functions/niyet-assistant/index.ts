@@ -13,6 +13,7 @@ Deno.serve(withSupabase({auth:"user"},async(req:Request)=>{
   try{
     const body=await req.json();
     const task=text(body?.task,"question");
+    if(!["question","suggest_zikr"].includes(task))return json({error:"Bu AI görevi NİYET uygulamasından kaldırıldı."},410);
     const prompt=body?.prompt||{};
     let input="";
     let instructions="";
