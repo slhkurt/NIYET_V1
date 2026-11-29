@@ -1,7 +1,7 @@
 // Google Mobile Ads configuration for NIYET.
-// Android AdMob App ID supplied by the user. Ad unit IDs remain test IDs until created in AdMob.
+// Real AdMob identifiers supplied by the app owner; live ads stay disabled during development.
 export const admobConfig = {
-  mode: 'test',
+  mode: 'development-test',
   testAdsEnabled: true,
   productionAdsEnabled: false,
   androidAppId: 'ca-app-pub-7113416520035989~5459945192',
@@ -14,7 +14,11 @@ export const admobConfig = {
     rewarded: 'ca-app-pub-3940256099942544/5224354917',
     interstitial: 'ca-app-pub-3940256099942544/1033173712',
   },
-  productionIds: { app: 'ca-app-pub-7113416520035989~5459945192', banner: null, rewarded: null },
+  productionIds: {
+    app: 'ca-app-pub-7113416520035989~5459945192',
+    banner: 'ca-app-pub-7113416520035989/2365336002',
+    rewarded: 'ca-app-pub-7113416520035989/5723669072',
+  },
 };
 export function shouldServeAds(screen) {
   return admobConfig.testAdsEnabled && !admobConfig.protectedScreens.includes(screen);
