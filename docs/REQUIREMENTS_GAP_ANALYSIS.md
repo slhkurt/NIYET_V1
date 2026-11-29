@@ -24,8 +24,8 @@ Bu belge, ilk ürün talebindeki Web + Mobil ve Supabase kararları ile 2026-11-
 | Özel dualar | İlk sürüm mevcut | 6 Kur’an duası; Arapça, okunuş, anlam, sure/ayet kaynağı, arama ve favori. Kapsamlı dua kütüphanesi henüz değil |
 | Zikirmatik | Mevcut, UX iyileştirmesi gerekli | Sayaç, hedef ve ad alanı mevcut |
 | Dini hikâyeler | İlk sürüm mevcut | 3 Kur’an kıssası özeti ve ayet referansı; kapsamlı hikâye kütüphanesi henüz değil |
-| AI dini soru-cevap | Eksik | Sohbet ekranı ve güvenli sunucu tarafı model bağlantısı yok |
-| AI şarkı ve klip stüdyosu | Eksik | Üretim akışı, sağlayıcı bağlantısı, dosya saklama ve dışa aktarma yok |
+| AI dini soru-cevap | İlk bağlantı kodlandı; anahtar bekliyor | Mobil ekran Supabase Edge Function `niyet-assistant` çağırıyor. Function source is included; `OPENAI_API_KEY` secret is required before live answers. |
+| AI şarkı ve klip stüdyosu | Kısmi | Prompt builder, native share and official Suno/Google Flow handoff. Provider API generation, job queue, storage and export remain outstanding. |
 | Supabase auth / eşitleme | Kısmen mevcut | E-posta auth, kullanıcı bazlı tablo eşitleme; çoklu cihaz alan bazlı çakışma çözümü yok |
 | Web uygulaması | PWA mevcut, kapsam kısmi | `docs/pages/app` altında HTML/CSS/JS, manifest ve service worker var; namaz, Kur’an, zikir, plan, dua, hikâye, kıble ve hesap/senkronizasyon ekranları mevcut. AI asistan ve Stüdyo yalnızca bilgilendirme ekranı; gerçek üretim yok. Web-mobil özellik eşitliği ve canlı yayın doğrulaması ayrıca yapılmalı |
 | UI sistemi / gezinme | İyileştirildi, eksikler var | Ortak tema, kart/buton stilleri, dokunma geri bildirimi ve 5 ana sekme eklendi; erişilebilirlik ve uçtan uca ekran testleri hâlâ gerekli |
@@ -56,3 +56,11 @@ Bu belge, ilk ürün talebindeki Web + Mobil ve Supabase kararları ile 2026-11-
 ## Yayın kararı
 
 Bu sürüm ilk kapsamın tamamı değildir. Dahili test yalnızca teknik ön kontrol içindir; canlı pusulalı kıble, genişletilmiş içerik kütüphaneleri, AI asistan ve NİYET Stüdyo tamamlanmadan uygulama “tamamlandı” veya üretime hazır olarak tanımlanmamalıdır.
+
+
+## AI bağlantısı — bu PR
+
+- `supabase/functions/niyet-assistant/index.ts` provides authenticated, JWT-verified religious Q&A using the OpenAI Responses API.
+- The function rejects anonymous requests, validates question length, keeps the provider key server-side and returns a clear 503 until `OPENAI_API_KEY` is configured.
+- Mobile AI Q&A invokes the function only for a signed-in Supabase user.
+- Music/video studio builds prompts and shares them through the Android share sheet; it opens the official Suno and Google Flow pages. It does not claim to generate media inside NİYET without provider API credentials.
