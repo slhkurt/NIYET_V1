@@ -1,0 +1,39 @@
+# NİYET — Google Play launch checklist
+
+## Project / technical
+- [x] Android package name: com.niyet.mobile
+- [x] Expo SDK 54 / React Native 0.81 project
+- [x] AdMob Android app ID and real ad-unit IDs configured
+- [x] Google test ad units used in development; live ads remain off
+- [x] Ad consent gate and in-app privacy-options control added
+- [x] Account deletion UI and authenticated Supabase Edge Function deployed
+- [x] Local app data wipe included in account deletion flow
+- [x] Privacy policy draft and support page added
+- [x] CI tests and Expo Android export passed at commit 4296482b54b378cb76626ba9e28597be23ec600a
+- [ ] Latest code changes pass the complete Android APK build
+- [ ] Install APK on physical Android device and smoke-test all tabs
+- [ ] Confirm account creation, sign-in, cloud sync, account deletion, and data deletion on a test account
+- [ ] Confirm notification behavior and prayer-time location permission flow
+- [ ] Verify UMP consent screen and privacy options on an actual device
+- [ ] Verify no ads on Quran, dhikr, or prayer flow
+- [ ] Replace privacy policy contact placeholder with a working contact email
+- [ ] Enable GitHub Pages in repository Settings > Pages > Build and deployment > Source: GitHub Actions
+- [ ] Verify public privacy policy URL and support page from an incognito browser
+- [ ] Audit Data Safety answers and all third-party SDK data collection against the final built app
+- [ ] Confirm Play Console target API requirement and generated Android target SDK
+- [ ] Create signed Android App Bundle (AAB), not only debug APK
+- [ ] Add app icon, feature graphic, screenshots, store listing text, contact email, and content rating
+- [ ] Declare ads and complete Play Console App content declarations
+- [ ] Complete closed testing requirements if this is a new personal developer account
+- [ ] Upload AAB to Play Console internal/closed testing, collect feedback, fix issues
+- [ ] Submit production access/release after all Play Console review steps
+
+## Play Store listing draft
+**Name:** NİYET — Manevi Rutinler
+
+**Short description:** Namaz, zikir, Kur’an ve günlük niyetlerini sade bir şekilde takip et.
+
+**Description:** NİYET, günlük manevi rutinlerini küçük adımlarla takip etmene yardımcı olur. Namaz kayıtlarını, zikir sayacını, Kur’an okuma ilerlemeni ve kişisel planlarını tek yerde düzenle. Günlük hedeflerini belirle, ilerlemeni gör ve kendine hatırlatmalar oluştur. Temel özellikler ücretsizdir. İsteğe bağlı ödüllü reklamlar, ibadet akışını kesmeden ek özet özelliği sunar.
+
+
+**Important:** This is a draft store description. Confirm feature behavior, ad disclosure, target audience, and data declarations before submission.
