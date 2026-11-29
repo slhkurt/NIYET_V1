@@ -1,4 +1,4 @@
-# NİYET v0.40 — Kur’an, Namaz ve Kişisel Plan
+# NİYET v0.41 — Namaz Takvimi, Kur’an İlerlemesi ve Kişisel Plan
 
 This integrated Expo app adds online Quran reading, location-based prayer times, local scheduled reminders, and a daily personal plan to the v0.36 suite.
 
@@ -7,7 +7,7 @@ This integrated Expo app adds online Quran reading, location-based prayer times,
 - **Prayer times:** device location permission + Aladhan timings endpoint, calculation method 13 (Turkey/Diyanet setting). Shows İmsak, Öğle, İkindi, Akşam and Yatsı.
 - **Daily prayer reminders:** request notification permission and schedule repeating local notifications for displayed prayer times; enable/disable controls. This is device-local scheduling, not push messaging.
 - **Personal planner:** add daily intention/task with optional note and 1–180 minute duration, mark done, remove; SQLite persisted for current device.
-- **Dashboard:** includes prayer, dhikr, Quran bookmark, daily plan, written daily intentions and last-seven-day activity summary.
+- **Prayer calendar/history:** month navigation, day selection, per-day 5-prayer completion marks, monthly completed prayer totals and full-prayer day totals; past dates can be reviewed and updated.\n- **Quran progress:** tap a displayed verse to save the reading bookmark (surah + verse); reopening the same surah preserves the saved verse index.\n- **Dashboard:** includes prayer, dhikr, Quran bookmark, daily plan, written daily intentions, last-seven-day activity summary, prayer streak and longest streak.
 - **Cloud sync:** on session restore/login, sync runs automatically; Quran progress, dhikr settings/count, prayer checklist, and planner state are stored in `niyet_user_state` with per-user RLS. Manual sync remains available.
 
 ## Setup
