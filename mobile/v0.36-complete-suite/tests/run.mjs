@@ -16,3 +16,10 @@ const database=readFileSync(new URL('../src/database.js',import.meta.url),'utf8'
 for(const [name,source] of [['mobile',mobileApp],['web',webApp]])assert.doesNotMatch(source,/suno|google flow|storyboard|song generation|clip generation|music studio|video studio/i,name+' must not contain the removed music/video studio');
 assert.ok(aiFunction.includes('["question","suggest_zikr"]'),'AI backend must only expose devotional Q&A and dhikr suggestions');
 console.log('NİYET logic, prayer time, AdMob policy, Qibla, navigation, interactions and devotional-only scope tests PASS');
+
+const mobileTheme=readFileSync(new URL('../src/theme.js',import.meta.url),'utf8');
+const webStyles=readFileSync(new URL('../../../docs/pages/app/styles.css',import.meta.url),'utf8');
+for(const token of ['pageGutter','surfaceSoft','touchTarget','darkSurface'])assert.ok(mobileTheme.includes(token),'Missing shared mobile design token: '+token);
+for(const token of ['--radius-card: 24px','--radius-control: 16px','--content-gutter','NİYET global reference system'])assert.ok(webStyles.includes(token),'Missing shared web design token: '+token);
+assert.ok(webStyles.includes(':focus-visible'),'Web controls must have visible keyboard focus');
+console.log('NİYET cross-platform reference design tokens PASS');
