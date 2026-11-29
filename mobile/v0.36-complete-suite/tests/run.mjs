@@ -9,7 +9,7 @@ assert.throws(()=>calculateQiblaBearing(91,0),/koordinatlar/);
 const mobileApp=readFileSync(new URL('../App.js',import.meta.url),'utf8');
 const webApp=readFileSync(new URL('../../../docs/pages/app/app.js',import.meta.url),'utf8');
 const aiFunction=readFileSync(new URL('../../../supabase/functions/niyet-assistant/index.ts',import.meta.url),'utf8');
-assert.equal((mobileApp.match(/<Pressable\\b/g)||[]).length,(mobileApp.match(/\\bonPress\\s*=/g)||[]).length,'Every mobile Pressable must have an onPress handler');
+assert.equal((mobileApp.match(/<Pressable\b/g)||[]).length,(mobileApp.match(/\bonPress\s*=/g)||[]).length,'Every mobile Pressable must have an onPress handler');
 for(const screen of ["case 'prayer':","case 'quran':","case 'dhikr':","case 'dua':","case 'stories':","case 'qibla':","case 'assistant':"])assert.ok(mobileApp.includes(screen),'Missing mobile screen: '+screen);
 for(const [name,source] of [['mobile',mobileApp],['web',webApp]])assert.doesNotMatch(source,/suno|google flow|storyboard|song generation|clip generation|music studio|video studio/i,name+' must not contain the removed music/video studio');
 assert.ok(aiFunction.includes('["question","suggest_zikr"]'),'AI backend must only expose devotional Q&A and dhikr suggestions');
