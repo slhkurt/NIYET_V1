@@ -30,5 +30,11 @@ This integrated Expo app adds online Quran reading, location-based prayer times,
 - Rewarded ads may unlock optional extras (e.g. extra themes, advanced statistics, khatam planner) for 24 hours, with explicit opt-in and a proposed daily cap of 3.
 - Ads are never shown during Quran reading, dhikr sessions, or prayer check-in.
 - Small optional one-time support purchases may be considered later.
-- Live ads are currently disabled. AdMob app/ad-unit IDs and SDK integration, consent/privacy configuration, and testing are still required before revenue can start.
-- See `src/monetization.js` for the initial monetization configuration.
+- AdMob Android App ID: `ca-app-pub-7113416520035989~5459945192`.
+- Banner ad unit: `ca-app-pub-7113416520035989/2365336002`; rewarded ad unit: `ca-app-pub-7113416520035989/5723669072`.
+- Development builds intentionally use Google test ad-unit IDs. Real IDs are configured but not served yet (`productionAdsEnabled: false`).
+- Ads SDK initialization is gated behind the UMP consent flow. If consent cannot be established, ads remain disabled.
+- Banner placement is restricted to the home summary; prayer, Quran, and dhikr tabs are excluded. Rewarded access is opt-in, grants a 24-hour summary, and has a daily cap of 3 completed rewards.
+- Before production: configure AdMob Privacy & Messaging (EEA/UK consent message as applicable), verify the consent form on a device, review Google Play Console App content / Ads declaration, complete Data safety and privacy-policy disclosures, replace the test-mode flag only after validation, and test the real build on-device.
+- This SDK requires a native development build; Expo Go is not supported.
+- See `src/monetization.js` for the initial monetization configuration and `src/admobConfig.js` for ad IDs/policy.
