@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - niyet-v0.40-quran-prayer-planner
+      - main
 jobs:
   android-bundle-check:
     runs-on: ubuntu-latest
