@@ -44,14 +44,14 @@ jobs:
           files = list((app / 'src/main/java').rglob('MainActivity.kt'))
           if len(files) != 1:
               raise SystemExit(f'Expected one MainActivity.kt, found {len(files)}')
-          match = re.search(r'^\\s*package\\s+([A-Za-z_][\\w.]*)\\s*$', files[0].read_text(), re.M)
+          match = re.search(r'^\s*package\s+([A-Za-z_][\w.]*)\s*$', files[0].read_text(), re.M)
           if not match:
               raise SystemExit('MainActivity.kt package declaration missing')
           namespace = match.group(1)
 
           gradle = app / 'build.gradle'
           source = gradle.read_text()
-          android = re.search(r'\\bandroid\\s*\\{', source)
+          android = re.search(r'\bandroid\s*\{', source)
           if not android:
               raise SystemExit('android block missing')
           opening = source.find('{', android.start(), android.end())
@@ -78,7 +78,7 @@ jobs:
           else:
               source = source[:opening + 1] + f'\n    namespace "{namespace}"' + source[opening + 1:]
 
-          android = re.search(r'\\bandroid\\s*\\{', source)
+          android = re.search(r'\bandroid\s*\{', source)
           opening = source.find('{', android.start(), android.end())
           depth = 0
           closing = None
@@ -91,7 +91,7 @@ jobs:
                       closing = i
                       break
           body = source[opening + 1:closing]
-          features = re.search(r'\\bbuildFeatures\\s*\\{', body)
+          features = re.search(r'\bbuildFeatures\s*\{', body)
           if features:
               feature_open = opening + 1 + body.find('{', features.start(), features.end())
               feature_depth = 0
@@ -105,7 +105,7 @@ jobs:
                           feature_close = i
                           break
               feature_body = source[feature_open + 1:feature_close]
-              if not re.search(r'\\bbuildConfig\\s+true\\b', feature_body):
+              if not re.search(r'\bbuildConfig\s+true\b', feature_body):
                   source = source[:feature_open + 1] + '\n        buildConfig true' + source[feature_open + 1:]
           else:
               source = source[:closing] + '\n    buildFeatures {\n        buildConfig true\n    }' + source[closing:]
