@@ -2,8 +2,9 @@ name: NİYET Android APK build
 on:
   push:
     branches:
+      - main
       - niyet-v0.40-quran-prayer-planner
-    - niyet-v0.40-android-build
+      - niyet-v0.40-android-build
   workflow_dispatch:
 jobs:
   apk:
