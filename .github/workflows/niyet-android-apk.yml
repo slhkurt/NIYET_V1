@@ -41,21 +41,20 @@ jobs:
           import re
 
           app = Path('android/app')
-          kotlin_files = list((app / 'src/main/java').rglob('MainActivity.kt'))
-          if len(kotlin_files) != 1:
-              raise SystemExit(f'Expected one MainActivity.kt, found {len(kotlin_files)}')
-          source_file = kotlin_files[0]
-          package_match = re.search(r'^\\s*package\\s+([A-Za-z_][\\w.]*)\\s*$', source_file.read_text(), re.M)
-          if not package_match:
+          files = list((app / 'src/main/java').rglob('MainActivity.kt'))
+          if len(files) != 1:
+              raise SystemExit(f'Expected one MainActivity.kt, found {len(files)}')
+          match = re.search(r'^\\s*package\\s+([A-Za-z_][\\w.]*)\\s*$', files[0].read_text(), re.M)
+          if not match:
               raise SystemExit('MainActivity.kt package declaration missing')
-          namespace = package_match.group(1)
+          namespace = match.group(1)
 
           gradle = app / 'build.gradle'
           source = gradle.read_text()
-          android_match = re.search(r'\\bandroid\\s*\\{', source)
-          if not android_match:
+          android = re.search(r'\\bandroid\\s*\\{', source)
+          if not android:
               raise SystemExit('android block missing')
-          opening = source.find('{', android_match.start(), android_match.end())
+          opening = source.find('{', android.start(), android.end())
           depth = 0
           closing = None
           for i in range(opening, len(source)):
@@ -70,16 +69,17 @@ jobs:
               raise SystemExit('android block is unbalanced')
 
           body = source[opening + 1:closing]
-          pattern = r'(?m)^(\\s*)namespace\\s+[\\\'"][^\\\'"]+[\\\'"]\\s*$'
-          match = re.search(pattern, body)
-          if match:
-              begin, finish = opening + 1 + match.start(), opening + 1 + match.end()
-              source = source[:begin] + match.group(1) + f'namespace "{namespace}"' + source[finish:]
+          namespace_pattern = r"""(?m)^(\s*)namespace\s+["'][^"']+["']\s*$"""
+          existing = re.search(namespace_pattern, body)
+          if existing:
+              begin = opening + 1 + existing.start()
+              finish = opening + 1 + existing.end()
+              source = source[:begin] + existing.group(1) + f'namespace "{namespace}"' + source[finish:]
           else:
-              source = source[:opening + 1] + f'\\n    namespace "{namespace}"' + source[opening + 1:]
+              source = source[:opening + 1] + f'\n    namespace "{namespace}"' + source[opening + 1:]
 
-          android_match = re.search(r'\\bandroid\\s*\\{', source)
-          opening = source.find('{', android_match.start(), android_match.end())
+          android = re.search(r'\\bandroid\\s*\\{', source)
+          opening = source.find('{', android.start(), android.end())
           depth = 0
           closing = None
           for i in range(opening, len(source)):
@@ -91,9 +91,9 @@ jobs:
                       closing = i
                       break
           body = source[opening + 1:closing]
-          feature_match = re.search(r'\\bbuildFeatures\\s*\\{', body)
-          if feature_match:
-              feature_open = opening + 1 + body.find('{', feature_match.start(), feature_match.end())
+          features = re.search(r'\\bbuildFeatures\\s*\\{', body)
+          if features:
+              feature_open = opening + 1 + body.find('{', features.start(), features.end())
               feature_depth = 0
               feature_close = None
               for i in range(feature_open, len(source)):
@@ -106,9 +106,9 @@ jobs:
                           break
               feature_body = source[feature_open + 1:feature_close]
               if not re.search(r'\\bbuildConfig\\s+true\\b', feature_body):
-                  source = source[:feature_open + 1] + '\\n        buildConfig true' + source[feature_open + 1:]
+                  source = source[:feature_open + 1] + '\n        buildConfig true' + source[feature_open + 1:]
           else:
-              source = source[:closing] + '\\n    buildFeatures {\\n        buildConfig true\\n    }' + source[closing:]
+              source = source[:closing] + '\n    buildFeatures {\n        buildConfig true\n    }' + source[closing:]
 
           gradle.write_text(source)
           print(f'Android namespace aligned to {namespace}; BuildConfig generation enabled.')
