@@ -64,3 +64,10 @@ Bu sürüm ilk kapsamın tamamı değildir. Dahili test yalnızca teknik ön kon
 - The function rejects anonymous requests, validates question length, keeps the provider key server-side and returns a clear 503 until `OPENAI_API_KEY` is configured.
 - Mobile AI Q&A invokes the function only for a signed-in Supabase user.
 - Music/video studio builds prompts and shares them through the Android share sheet; it opens the official Suno and Google Flow pages. It does not claim to generate media inside NİYET without provider API credentials.
+
+
+## Yeni entegrasyon durumu
+
+- `niyet-assistant` Supabase Edge Function canlı projeye JWT doğrulaması açık şekilde dağıtıldı. `OPENAI_API_KEY` eklenene kadar endpoint güvenli biçimde 503 döndürür.
+- Mobil NİYET AI ekranı giriş yapmış kullanıcıdan soru alır ve Edge Function'ı çağırır.
+- Stüdyo Android paylaşım menüsüyle özgün müzik/klip promptu paylaşır ve Suno / Google Flow resmi sayfalarına yönlendirir; otomatik medya üretimi değildir.
