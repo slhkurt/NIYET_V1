@@ -49,8 +49,7 @@ jobs:
           p = Path('android/app/build.gradle')
           s = p.read_text()
           if 'signingConfigs {' not in s:
-              signing = '''
-              signingConfigs {
+              signing = """signingConfigs {
                   release {
                       storeFile file("niyet-release.keystore")
                       storePassword System.getenv("KEYSTORE_PASSWORD")
@@ -58,7 +57,7 @@ jobs:
                       keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-              '''
+              """
               s = re.sub(r'android\\s*\\{', lambda m: m.group(0) + '\\n' + signing, s, count=1)
           if 'signingConfig signingConfigs.release' not in s:
               s = re.sub(r'(buildTypes\\s*\\{\\s*release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.release', s, count=1)
