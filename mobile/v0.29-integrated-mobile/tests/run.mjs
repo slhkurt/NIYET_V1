@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { toRemoteActivity,toLocalActivity,pendingCount } from '../src/sync-utils.js';
+import { shouldApplyCloudRecord } from '../src/sync-policy.js';
+const local={id:'e1',type:'dhikr',payload:'{"count":7}',occurred_at:'2026-11-28T12:00:00Z',synced:0};
+assert.deepEqual(toRemoteActivity(local,'user-1'),{id:'e1',user_id:'user-1',activity_type:'dhikr',payload:{count:7},occurred_at:local.occurred_at});
+assert.deepEqual(toLocalActivity({id:'e1',activity_type:'dhikr',payload:{count:7},occurred_at:local.occurred_at}),{id:'e1',type:'dhikr',payload:'{"count":7}',occurred_at:local.occurred_at});
+assert.equal(pendingCount([local,{...local,synced:1}]),1);
+assert.equal(shouldApplyCloudRecord(null),true);
+assert.equal(shouldApplyCloudRecord({synced:1}),true);
+assert.equal(shouldApplyCloudRecord({synced:0}),false);
+console.log('v0.29 unit checks PASS');

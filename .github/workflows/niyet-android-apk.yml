@@ -1,0 +1,33 @@
+name: NİYET Android APK build
+on:
+  push:
+    branches:
+      - niyet-v0.40-quran-prayer-planner
+    - niyet-v0.40-android-build
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install JavaScript dependencies
+        run: npm install
+        working-directory: mobile/v0.36-complete-suite
+      - name: Generate Android native project
+        run: npx expo prebuild --platform android --no-install --non-interactive
+        working-directory: mobile/v0.36-complete-suite
+      - name: Build debug APK
+        run: ./gradlew assembleDebug
+        working-directory: mobile/v0.36-complete-suite/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: niyet-debug-apk
+          path: mobile/v0.36-complete-suite/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
