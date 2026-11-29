@@ -1,0 +1,41 @@
+name: Deploy NİYET legal pages to GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/privacy-policy.html'
+      - 'docs/support.html'
+      - 'docs/pages/**'
+      - '.github/workflows/niyet-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: niyet-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare legal pages
+        run: |
+          mkdir -p site
+          cp docs/privacy-policy.html site/privacy-policy.html
+          cp docs/support.html site/support.html
+          cat > site/index.html <<'EOF'
+          <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NİYET</title><style>body{font:17px/1.6 system-ui;max-width:760px;margin:auto;padding:28px;background:#faf9f6;color:#202522}h1{color:#365642}a{color:#365642}</style></head><body><h1>NİYET</h1><p>Namaz, zikir, Kur'an ve günlük manevi rutinlerini takip et.</p><ul><li><a href="./privacy-policy.html">Gizlilik Politikası</a></li><li><a href="./support.html">Destek</a></li></ul></body></html>
+          EOF
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
