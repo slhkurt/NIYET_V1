@@ -86,7 +86,7 @@ Bu belge, 2026-11-29 tarihli ürün talebini mobil Expo uygulaması, web PWA, Su
 | Ses klonlama ve vokal üretimi | Eksik / harici sağlayıcı gerekli | Yetkili ses modeli API erişimi, rıza kontrolleri, güvenli iş kuyruğu ve üretim durumu entegrasyonu yapılandırılmadı. |
 | Gerçek müzik üretimi (MP3/WAV) | Eksik / harici sağlayıcı gerekli | Suno/benzeri sağlayıcı API bağlantısı yok. |
 | Gerçek görüntü/video üretimi (PNG/JPG/MP4) | Eksik / harici sağlayıcı gerekli | Flow/Veo veya başka sağlayıcı API bağlantısı yok. |
-| 3D Three.js sahnesi | Eksik | Etkileşimli 3D sahne editörü yok. |
+| 3D Three.js sahnesi | Kısmen mevcut | Web stüdyosunda sürükleyerek döndürülebilen 3D sahne önizlemesi var. Tam sahne editörü, dışa aktarma ve video renderı yok. |
 | Taslak/versiyon geçmişi | Kısmen mevcut | Mobil yerel taslak ve Supabase proje kaydı; web yerel taslak ve Supabase proje kaydı var. Versiyon karşılaştırma/geri alma yok. |
 | Dışa aktarma | Kısmen mevcut | Web TXT indirme/kopyalama, mobil paylaşım var. Gerçek MP3/WAV/MP4 export ve görsel dosya üretimi yok. |
 
