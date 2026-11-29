@@ -191,3 +191,42 @@ body.dark .prayer-row button { min-height:40px; }
 .btn-soft,.btn-ghost{border-radius:15px;min-height:46px}
 .list-item{border-radius:17px}
 body.dark .mobile-nav{background:rgba(23,37,28,.97);border-top-color:#314438}
+
+
+/* NİYET global reference system — applied consistently to every web route */
+:root {
+  --paper: #F5F6F1;
+  --ink: #173C2B;
+  --forest: #1D4B37;
+  --forest2: #315D46;
+  --gold: #E9C77B;
+  --line: #E5EAE2;
+  --soft: #F7F9F5;
+  --radius-card: 24px;
+  --radius-control: 16px;
+  --content-gutter: clamp(16px, 3.2vw, 36px);
+}
+.main-content { padding-left: var(--content-gutter); padding-right: var(--content-gutter); }
+.card, .hero, .counter-wrap, .notice { overflow-wrap: anywhere; }
+.card { border-radius: var(--radius-card); border-color: var(--line); }
+.hero { border-radius: 28px; }
+.btn, .field, .icon-button, .list-item, .prayer-row { border-radius: var(--radius-control); }
+.btn { min-height: 50px; padding-inline: 18px; }
+.btn:disabled, button:disabled { cursor: not-allowed; opacity: .55; transform: none; box-shadow: none; }
+.field { min-height: 50px; }
+.list-item { min-height: 68px; }
+.card h2, .card h3 { letter-spacing: -.025em; }
+.page-head h1 { letter-spacing: -.035em; }
+.ayah .arabic, .arabic { font-family: "Noto Naskh Arabic", "Amiri", Georgia, serif; }
+a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid rgba(190,157,91,.62); outline-offset: 3px; }
+@media (max-width: 680px) {
+  .main-content { padding-left: 15px; padding-right: 15px; }
+  .card { border-radius: 21px; }
+  .hero { border-radius: 24px; }
+  .btn { min-height: 50px; }
+  .mobile-nav { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
