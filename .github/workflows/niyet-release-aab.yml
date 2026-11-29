@@ -12,12 +12,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: niyet-release-aab
+  group: niyet-release-aab-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -293,7 +294,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --stacktrace
+        run: ./gradlew --no-daemon --max-workers=2 bundleRelease --stacktrace
 
       - name: Verify AAB signature
         working-directory: mobile/v0.36-complete-suite
