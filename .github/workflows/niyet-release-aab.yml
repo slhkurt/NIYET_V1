@@ -53,14 +53,14 @@ jobs:
 
           # Ensure a release signing config exists, even when Expo already
           # generated a signingConfigs block containing only debug.
-          m = re.search(r'\\bsigningConfigs\\s*\\{', s)
+          m = re.search(r'\bsigningConfigs\s*\{', s)
           if not m:
-              android = re.search(r'\\bandroid\\s*\\{', s)
+              android = re.search(r'\bandroid\s*\{', s)
               if not android:
                   raise SystemExit('android block not found')
               pos = android.end()
               s = s[:pos] + nl + '    signingConfigs {' + nl + '    }' + s[pos:]
-              m = re.search(r'\\bsigningConfigs\\s*\\{', s)
+              m = re.search(r'\bsigningConfigs\s*\{', s)
 
           def block_end(source, open_brace):
               depth = 0
@@ -76,7 +76,7 @@ jobs:
           signing_open = s.find('{', m.start(), m.end())
           signing_close = block_end(s, signing_open)
           signing_body = s[signing_open + 1:signing_close]
-          if not re.search(r'\\brelease\\s*\\{', signing_body):
+          if not re.search(r'\brelease\s*\{', signing_body):
               release_config = (
                   nl + '        release {' + nl
                   + '            storeFile file("niyet-release.keystore")' + nl
@@ -87,17 +87,17 @@ jobs:
               )
               s = s[:signing_close] + release_config + s[signing_close:]
 
-          build_types = re.search(r'\\bbuildTypes\\s*\\{', s)
+          build_types = re.search(r'\bbuildTypes\s*\{', s)
           if not build_types:
               raise SystemExit('buildTypes block not found')
-          release_match = re.search(r'\\brelease\\s*\\{', s[build_types.end():])
+          release_match = re.search(r'\brelease\s*\{', s[build_types.end():])
           if not release_match:
               raise SystemExit('release buildType block not found')
           release_open = s.find('{', build_types.end() + release_match.start(),
                                 build_types.end() + release_match.end())
           release_close = block_end(s, release_open)
           release_body = s[release_open + 1:release_close]
-          if not re.search(r'\\bsigningConfig\\s+signingConfigs\\.release\\b', release_body):
+          if not re.search(r'\bsigningConfig\s+signingConfigs\.release\b', release_body):
               s = (s[:release_open + 1] + nl
                    + '            signingConfig signingConfigs.release'
                    + s[release_open + 1:])
