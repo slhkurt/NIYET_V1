@@ -118,9 +118,10 @@ jobs:
           application_package = kotlin_package(main_application[0])
           if activity_package != application_package:
               raise SystemExit(f"Kotlin package mismatch: {activity_package} vs {application_package}")
+          # Android's Kotlin namespace may intentionally differ from the
+          # Play Store application ID. Keep the generated source package as
+          # the Gradle namespace; validate applicationId separately below.
           namespace = activity_package
-          if namespace != "com.niyet.mobile":
-              raise SystemExit(f"Unexpected generated Kotlin package: {namespace}")
 
           gradle = app / "build.gradle"
           source = gradle.read_text()
