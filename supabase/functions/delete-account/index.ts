@@ -4,8 +4,10 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) return new Response(JSON.stringify({ error: 'Authentication required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
   const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const publishableKeys = Deno.env.get('SUPABASE_PUBLISHABLE_KEYS');
+  const secretKeys = Deno.env.get('SUPABASE_SECRET_KEYS');
+  const anonKey = publishableKeys ? JSON.parse(publishableKeys)['default'] : Deno.env.get('SUPABASE_ANON_KEY');
+  const serviceKey = secretKeys ? JSON.parse(secretKeys)['default'] : Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !anonKey || !serviceKey) return new Response(JSON.stringify({ error: 'Server configuration missing' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   const token = authHeader.slice(7);
   const userClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: authHeader } } });
