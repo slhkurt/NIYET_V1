@@ -1,15 +1,17 @@
 // NİYET monetization settings. Live ads remain disabled until valid AdMob IDs and SDK integration are configured.
 export const monetization = {
-  adsEnabled: false,
+  adsEnabled: true,
+  mode: 'test',
+  liveAdsEnabled: false,
   provider: 'admob',
   placements: {
-    homeBanner: false,
+    homeBanner: true,
     quranBanner: false,
     dhikrBanner: false,
     plannerBanner: false,
-    rewardedUnlock: false,
+    rewardedUnlock: true,
   },
-  protectedScreens: ['quran-reading', 'dhikr-session', 'prayer-checkin'],
+  protectedScreens: ['quran', 'dhikr', 'prayer', 'quran-reading', 'dhikr-session', 'prayer-checkin'],
   rewardedAccessHours: 24,
   dailyRewardedLimit: 3,
   rewardFeatures: ['khatam-plan', 'advanced-statistics', 'extra-themes'],
