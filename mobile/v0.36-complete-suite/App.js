@@ -8,7 +8,7 @@ import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,ActivityIndicator,
 import {Magnetometer} from 'expo-sensors';
 import * as Location from 'expo-location';
 import * as DocumentPicker from 'expo-document-picker';
-import {useAudioPlayer,useAudioPlayerStatus,useAudioRecorder,useAudioRecorderState,RecordingPresets,requestRecordingPermissionsAsync} from 'expo-audio';
+import {useAudioPlayer,useAudioPlayerStatus,useAudioRecorder,useAudioRecorderState,RecordingPresets,requestRecordingPermissionsAsync,setAudioModeAsync} from 'expo-audio';
 import * as Speech from 'expo-speech';
 import {supabase,configured} from './src/supabase';
 import {initDb,log,events,getPrayers,togglePrayer,dhikr,addDhikr,resetDhikr,quranProgress,saveQuran,setPref,getPref,weeklyPrayerStats,prayerStreakStats,monthlyPrayerStats,clearLocalUserData} from './src/database';
@@ -66,7 +66,7 @@ async function askNiyetAssistant(){
  }catch(e){setMessage('NİYET AI: '+(e.message||'İstek tamamlanamadı.'));}
  finally{setAssistantBusy(false);}
 }
-async function startVoiceRecording(){if(!session||!supabase){setMessage('Ses kaydı için önce hesabına giriş yapmalısın.');setTab('account');return;}try{const permission=await requestRecordingPermissionsAsync();if(!permission.granted){setMessage('Ses kaydı için mikrofon izni gerekli.');return;}await voiceRecorder.prepareToRecordAsync();voiceRecorder.record();setMessage('Ses kaydı başladı. Bitirdiğinde kaydı kaydedebilirsin.');}catch(e){setMessage('Ses kaydı başlatılamadı: '+e.message);}}
+async function startVoiceRecording(){if(!session||!supabase){setMessage('Ses kaydı için önce hesabına giriş yapmalısın.');setTab('account');return;}try{const permission=await requestRecordingPermissionsAsync();if(!permission.granted){setMessage('Ses kaydı için mikrofon izni gerekli.');return;}await setAudioModeAsync({playsInSilentMode:true,allowsRecording:true});await voiceRecorder.prepareToRecordAsync();voiceRecorder.record();setMessage('Ses kaydı başladı. Bitirdiğinde kaydı kaydedebilirsin.');}catch(e){setMessage('Ses kaydı başlatılamadı: '+e.message);}}
 async function stopVoiceRecording(){try{await voiceRecorder.stop();const uri=voiceRecorder.getStatus().url;if(!uri)throw new Error('Kayıt dosyası oluşturulamadı.');setRecordedVoiceUri(uri);setRecordedVoiceName('NİYET ses kaydı '+new Date().toLocaleString('tr-TR'));recordedVoicePlayer.replace({uri});setMessage('Kayıt hazır. Ön dinleyebilir, kaydedebilir veya silebilirsin.');}catch(e){setMessage('Kayıt durdurulamadı: '+e.message);}}
 async function saveRecordedVoiceRecording(){if(!session||!supabase||!recordedVoiceUri){setMessage('Önce bir kayıt oluştur.');return;}try{const response=await fetch(recordedVoiceUri),blob=await response.blob(),name='niyet-ses-kaydi-'+Date.now()+'.m4a',path=session.user.id+'/'+Date.now()+'_'+name;const {error:uploadError}=await supabase.storage.from('niyet-private').upload(path,blob,{upsert:false,contentType:'audio/mp4'});if(uploadError)throw uploadError;const {error}=await supabase.from('niyet_voice_profiles').insert({user_id:session.user.id,name,storage_path:path,metadata:{mimeType:'audio/mp4',source:'in_app_recording'}});if(error)throw error;await loadStudioProfiles();setRecordedVoiceUri(null);setRecordedVoiceName('');setMessage('Ses kaydı özel ses profiline kaydedildi.');}catch(e){setMessage('Ses kaydı kaydedilemedi: '+e.message);}}
 function discardRecordedVoiceRecording(){recordedVoicePlayer.pause();setRecordedVoiceUri(null);setRecordedVoiceName('');setMessage('Ön dinleme kaydı silindi.');}
