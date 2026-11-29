@@ -30,6 +30,22 @@ jobs:
       - name: Generate Android native project
         run: npx expo prebuild --platform android --no-install --non-interactive
         working-directory: mobile/v0.36-complete-suite
+      - name: Ensure Android namespace and BuildConfig generation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          if 'namespace ' not in s:
+              s = s.replace('android {', 'android {\\n    namespace "com.niyet.mobile"', 1)
+          if 'buildFeatures' not in s:
+              s = s.replace('android {', 'android {\\n    buildFeatures {\\n        buildConfig true\\n    }', 1)
+          elif 'buildConfig' not in s:
+              s = s.replace('buildFeatures {', 'buildFeatures {\\n        buildConfig true', 1)
+          p.write_text(s)
+          print('Android namespace and BuildConfig generation verified/added')
+          PY
+        working-directory: mobile/v0.36-complete-suite
       - name: Build debug APK
         run: ./gradlew assembleDebug
         working-directory: mobile/v0.36-complete-suite/android
