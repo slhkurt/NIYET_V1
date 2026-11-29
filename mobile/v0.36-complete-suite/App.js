@@ -4,7 +4,7 @@ import {duaLibrary,storyLibrary} from './src/content';
 import {getQiblaDirection} from './src/qibla';
 import mobileAds,{AdsConsent,BannerAd,BannerAdSize,RewardedAd,RewardedAdEventType,AdEventType} from 'react-native-google-mobile-ads';
 import {admobConfig,getBannerAdUnitId,getRewardedAdUnitId,shouldServeAds} from './src/admobConfig';
-import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,ActivityIndicator,Alert,Linking,Share,useColorScheme,Vibration,Switch}  ,StyleSheet} from 'react-native';
+import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,ActivityIndicator,Alert,Linking,Share,useColorScheme,Vibration,Switch,StyleSheet} from 'react-native';
 import {Magnetometer} from 'expo-sensors';
 import {supabase,configured} from './src/supabase';
 import {initDb,log,events,getPrayers,togglePrayer,dhikr,addDhikr,resetDhikr,quranProgress,saveQuran,setPref,getPref,weeklyPrayerStats,prayerStreakStats,monthlyPrayerStats,clearLocalUserData} from './src/database';
