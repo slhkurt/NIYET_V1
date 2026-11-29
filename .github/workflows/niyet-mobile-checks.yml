@@ -27,4 +27,6 @@ jobs:
       - run: npm install
       - run: npm test
       - run: npx expo install --check
+      - name: Inspect resolved Expo packages
+        run: npm ls expo expo-asset expo-sqlite expo-audio expo-document-picker expo-speech
       - run: npx expo export --platform android
