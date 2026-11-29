@@ -3,6 +3,8 @@ name: NİYET Android signed AAB
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - "niyet-v*"
 
