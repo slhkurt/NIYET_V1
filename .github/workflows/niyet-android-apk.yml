@@ -36,12 +36,13 @@ jobs:
           from pathlib import Path
           p = Path('android/app/build.gradle')
           s = p.read_text()
+          nl = chr(10)
           if 'namespace ' not in s:
-              s = s.replace('android {', 'android {\\n    namespace "com.niyet.mobile"', 1)
+              s = s.replace('android {', 'android {' + nl + '    namespace "com.niyet.mobile"', 1)
           if 'buildFeatures' not in s:
-              s = s.replace('android {', 'android {\\n    buildFeatures {\\n        buildConfig true\\n    }', 1)
+              s = s.replace('android {', 'android {' + nl + '    buildFeatures {' + nl + '        buildConfig true' + nl + '    }', 1)
           elif 'buildConfig' not in s:
-              s = s.replace('buildFeatures {', 'buildFeatures {\\n        buildConfig true', 1)
+              s = s.replace('buildFeatures {', 'buildFeatures {' + nl + '        buildConfig true', 1)
           p.write_text(s)
           print('Android namespace and BuildConfig generation verified/added')
           PY
