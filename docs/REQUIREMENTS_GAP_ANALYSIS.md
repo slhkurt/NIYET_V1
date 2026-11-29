@@ -79,9 +79,9 @@ Bu belge, 2026-11-29 tarihli ürün talebini mobil Expo uygulaması, web PWA, Su
 | Tarz önerisi | Kod mevcut; anahtar bekliyor | style_suggest ve song_package görevleri var. |
 | Sözlere uyumlu müzik + klip paketi | Kod mevcut; anahtar bekliyor | Tek görevle öneri paketi üretilebiliyor; gerçek ses/video dosyası üretimi değil. |
 | Klip storyboardu | Kod mevcut; anahtar bekliyor | Klip tarzı, karakter tercihi, format, hareket/tempo ve sahne girdileri var. |
-| Ses dosyası yükleme | Kısmen mevcut | Web ve Android ses profilini özel Supabase Storage'a yükleyebiliyor. Mobil dosya seçici/Storage yüklemesi CI ve gerçek cihazda test edilmeli. |
-| Ses profili yönetimi | Kısmen mevcut | Web ve mobilde listeleme, dosyayı açma/dinleme, varsayılan seçme ve silme kontrolleri eklendi. |
-| Mikrofonla kayıt | Eksik | Mobil kayıt/ön dinleme/kırpma akışı yok. |
+| Ses dosyası yükleme | Kod mevcut; cihaz testi bekliyor | Web ve Android MP3/WAV/M4A dosyalarını özel Supabase Storage'a yükleyebiliyor. Android dosya seçici ve Storage bağlantısı ekli; CI ve gerçek cihazda test edilmeli. |
+| Ses profili yönetimi | Kısmen mevcut | Web ve mobilde listeleme, ön dinleme, varsayılan seçme ve silme var. Yeniden adlandırma, kırpma ve otomatik kalite analizi henüz yok. |
+| Mikrofonla kayıt | Kod mevcut; CI/cihaz testi bekliyor | Android'de expo-audio ile yüksek kaliteli kayıt, izin akışı ve özel Storage'a profil olarak kaydetme eklendi. Kırpma ve ses kalite analizi yok. |
 | Karakter görseli yükleme | Kısmen mevcut | Web ve mobilde özel depoya görsel yükleme ve profili açma/silme var. |
 | Ses klonlama ve vokal üretimi | Eksik / harici sağlayıcı gerekli | Yetkili ses modeli API erişimi, rıza kontrolleri, güvenli iş kuyruğu ve üretim durumu entegrasyonu yapılandırılmadı. |
 | Gerçek müzik üretimi (MP3/WAV) | Eksik / harici sağlayıcı gerekli | Suno/benzeri sağlayıcı API bağlantısı yok. |
@@ -92,18 +92,18 @@ Bu belge, 2026-11-29 tarihli ürün talebini mobil Expo uygulaması, web PWA, Su
 
 ## 8. Ses, arama ve widget'lar
 
-- Sesli dini sohbet/konuşma: eksik. AI metin sohbeti var; uygulama içi mikrofon konuşması, TTS yanıtı ve sesli sohbet oturumu yok.
-- Hikâyeler için TTS ve arka plan oynatma: eksik.
-- Google Arama: dini asistan görevinde Gemini grounding kodu mevcut; anahtar eklenip canlı test edilmesi gerekiyor. Ayrı genel amaçlı web arama ekranı yok.
+- Sesli dini sohbet/konuşma: eksik. AI metin sohbeti var; uygulama içi mikrofon konuşması, AI yanıtını seslendirme ve canlı sesli sohbet oturumu yok.
+- Hikâyeler için TTS: Android'de cihazın Türkçe metin okuma motoruyla oynat/durdur ve hız seçenekleri eklendi. Gerçek kayıtlı ses, arka plan oynatma ve Android'de kaldığı yerden duraklat/devam henüz yok.
+- Google Arama: dini asistan görevinde Gemini Google Search grounding kodu dağıtılmış durumda; GEMINI_API_KEY eklenip gerçek kullanıcı oturumuyla canlı test edilmesi gerekiyor. Ayrı genel amaçlı web arama ekranı yok.
 - Ayet/hadis widget'ı: eksik.
 - Namaz widget'ı: eksik.
 
 ## 9. Harici yapılandırma ve yayın öncesi zorunlu işler
 
-1. Supabase Dashboard → Edge Functions → Secrets bölümüne GEMINI_API_KEY eklenmeli. Anahtar sohbetten paylaşılmamalı ve mobil .env dosyasına konmamalı.
+1. Supabase Dashboard → Edge Functions → Secrets bölümünde GEMINI_API_KEY varlığı doğrulanmalı; yoksa eklenmeli. Anahtar sohbetten paylaşılmamalı ve mobil .env dosyasına konmamalı.
 2. Supabase Auth e-posta şablonu ve şifre sıfırlama redirect URL'si gerçek cihazda doğrulanmalı.
 3. Google/Apple/telefon sağlayıcıları için sağlayıcı hesapları, Supabase Auth yapılandırması ve mobil deep-link akışı kurulmalı.
-4. Android dosya seçici ve özel Storage yüklemesi gerçek cihazda; 50 MB limit ve izinler dahil test edilmeli.
+4. Android mikrofon kaydı, ses ön dinlemesi, dosya seçici ve özel Storage yüklemesi gerçek cihazda; 50 MB limit ve izinler dahil test edilmeli.
 5. Gerçek müzik/video üretimi isteniyorsa yetkili sağlayıcı API'leri, maliyet/limit, kullanıcı onayı, iş kuyruğu, depolama ve güvenli indirme altyapısı kurulmalı.
 6. Güncel commit için CI'nin yeşil olması, imzalı AAB üretilmesi ve aynı upload sertifikasıyla doğrulanması gerekiyor.
 7. iOS build, web PWA, iki Android cihaz arasında veri eşitleme, çevrimdışı durum, bildirimler ve erişilebilirlik uçtan uca test edilmeli.
@@ -111,4 +111,4 @@ Bu belge, 2026-11-29 tarihli ürün talebini mobil Expo uygulaması, web PWA, Su
 
 ## Yayın kararı
 
-Bu geliştirme dalı önemli işlevler ekler ancak ürün kapsamının tamamı değildir. Gerçek MP3/MP4 üretimi, mikrofonla ses kaydı, sesli hikâye, native widget'lar, telefon/Google/Apple kimlik doğrulaması ve kapsamlı içerik editoryal denetimi tamamlanmadan “tam bitmiş uygulama” olarak yayınlanmamalıdır.
+Bu geliştirme dalı önemli işlevler ekler ancak ürün kapsamının tamamı değildir. Gerçek MP3/MP4 üretimi, arka plan sesli hikâye, native widget'lar, mobil telefon/Google/Apple kimlik doğrulaması ve kapsamlı içerik editoryal denetimi tamamlanmadan “tam bitmiş uygulama” olarak yayınlanmamalıdır.
