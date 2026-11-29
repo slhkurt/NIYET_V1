@@ -14,6 +14,7 @@ export const colors = {
 
 export const styles = StyleSheet.create({
   root: {flex: 1, backgroundColor: colors.paper},
+  darkRoot: {backgroundColor:'#101A14'}, darkCard:{backgroundColor:'#19271E',borderColor:'#314438'}, darkHeading:{color:'#E7EFE7'}, darkDesc:{color:'#B4C2B5'}, darkInput:{backgroundColor:'#122017',borderColor:'#405746',color:'#E7EFE7'}, darkPrayer:{backgroundColor:'#19271E',borderColor:'#314438'}, darkCounter:{backgroundColor:'#20372A',borderColor:'#3A5140'},
   body: {paddingHorizontal: 18, paddingTop: 16, paddingBottom: 28},
   logo: {fontSize: 29, fontWeight: '900', letterSpacing: 4, color: colors.ink, textAlign: 'center'},
   sub: {textAlign: 'center', color: '#718075', fontSize: 13, letterSpacing: 0.25, marginTop: 4, marginBottom: 18},
