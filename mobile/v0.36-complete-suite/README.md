@@ -38,4 +38,6 @@ This integrated Expo app adds online Quran reading, location-based prayer times,
 - Before production: configure AdMob Privacy & Messaging (EEA/UK consent message as applicable), verify the consent form on a device, review Google Play Console App content / Ads declaration, complete Data safety and privacy-policy disclosures, replace the test-mode flag only after validation, and test the real build on-device.
 - This SDK requires a native development build; Expo Go is not supported.
 - Supabase client defaults to the project's public publishable key and URL, so cloud auth/sync works in CI builds without injecting secrets. RLS is the security boundary; never ship a secret/service-role key in the app.
+- Privacy policy draft: `https://github.com/slhkurt/NIYET_V1/blob/main/docs/privacy-policy.html` (replace its contact placeholder and host it on GitHub Pages before Play Store submission).
+- Support page draft: `https://github.com/slhkurt/NIYET_V1/blob/main/docs/support.html` (contact address still needs to be added).
 - See `src/monetization.js` for the initial monetization configuration and `src/admobConfig.js` for ad IDs/policy.
