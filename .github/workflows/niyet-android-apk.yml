@@ -3,6 +3,10 @@ concurrency:
   group: niyet-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 on:
+  pull_request:
+    paths:
+      - 'mobile/v0.36-complete-suite/**'
+      - '.github/workflows/niyet-android-apk.yml'
   push:
     branches:
       - main
@@ -34,17 +38,80 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('android/app/build.gradle')
-          s = p.read_text()
-          nl = chr(10)
-          if 'namespace ' not in s:
-              s = s.replace('android {', 'android {' + nl + '    namespace "com.niyet.mobile"', 1)
-          if 'buildFeatures' not in s:
-              s = s.replace('android {', 'android {' + nl + '    buildFeatures {' + nl + '        buildConfig true' + nl + '    }', 1)
-          elif 'buildConfig' not in s:
-              s = s.replace('buildFeatures {', 'buildFeatures {' + nl + '        buildConfig true', 1)
-          p.write_text(s)
-          print('Android namespace and BuildConfig generation verified/added')
+          import re
+
+          app = Path('android/app')
+          files = list((app / 'src/main/java').rglob('MainActivity.kt'))
+          if len(files) != 1:
+              raise SystemExit(f'Expected one MainActivity.kt, found {len(files)}')
+          match = re.search(r'^\s*package\s+([A-Za-z_][\w.]*)\s*$', files[0].read_text(), re.M)
+          if not match:
+              raise SystemExit('MainActivity.kt package declaration missing')
+          namespace = match.group(1)
+
+          gradle = app / 'build.gradle'
+          source = gradle.read_text()
+          android = re.search(r'\bandroid\s*\{', source)
+          if not android:
+              raise SystemExit('android block missing')
+          opening = source.find('{', android.start(), android.end())
+          depth = 0
+          closing = None
+          for i in range(opening, len(source)):
+              if source[i] == '{':
+                  depth += 1
+              elif source[i] == '}':
+                  depth -= 1
+                  if depth == 0:
+                      closing = i
+                      break
+          if closing is None:
+              raise SystemExit('android block is unbalanced')
+
+          body = source[opening + 1:closing]
+          namespace_pattern = r"""(?m)^(\s*)namespace\s+["'][^"']+["']\s*$"""
+          existing = re.search(namespace_pattern, body)
+          if existing:
+              begin = opening + 1 + existing.start()
+              finish = opening + 1 + existing.end()
+              source = source[:begin] + existing.group(1) + f'namespace "{namespace}"' + source[finish:]
+          else:
+              source = source[:opening + 1] + f'\n    namespace "{namespace}"' + source[opening + 1:]
+
+          android = re.search(r'\bandroid\s*\{', source)
+          opening = source.find('{', android.start(), android.end())
+          depth = 0
+          closing = None
+          for i in range(opening, len(source)):
+              if source[i] == '{':
+                  depth += 1
+              elif source[i] == '}':
+                  depth -= 1
+                  if depth == 0:
+                      closing = i
+                      break
+          body = source[opening + 1:closing]
+          features = re.search(r'\bbuildFeatures\s*\{', body)
+          if features:
+              feature_open = opening + 1 + body.find('{', features.start(), features.end())
+              feature_depth = 0
+              feature_close = None
+              for i in range(feature_open, len(source)):
+                  if source[i] == '{':
+                      feature_depth += 1
+                  elif source[i] == '}':
+                      feature_depth -= 1
+                      if feature_depth == 0:
+                          feature_close = i
+                          break
+              feature_body = source[feature_open + 1:feature_close]
+              if not re.search(r'\bbuildConfig\s+true\b', feature_body):
+                  source = source[:feature_open + 1] + '\n        buildConfig true' + source[feature_open + 1:]
+          else:
+              source = source[:closing] + '\n    buildFeatures {\n        buildConfig true\n    }' + source[closing:]
+
+          gradle.write_text(source)
+          print(f'Android namespace aligned to {namespace}; BuildConfig generation enabled.')
           PY
         working-directory: mobile/v0.36-complete-suite
       - name: Build debug APK
