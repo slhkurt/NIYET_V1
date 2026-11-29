@@ -124,35 +124,31 @@ jobs:
           print('Configured Android namespace, BuildConfig, and release signing')
           PY
         working-directory: mobile/v0.36-complete-suite
-      - name: Align Kotlin source imports with Android namespace
+      - name: Add explicit Android generated-class imports
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           root = Path('android/app/src/main/java')
           files = list(root.rglob('MainActivity.kt')) + list(root.rglob('MainApplication.kt'))
-          if len(files) < 2:
-              raise SystemExit(f'Expected MainActivity.kt and MainApplication.kt; found {len(files)}')
-          namespace = 'com.niyet.mobile'
+          if len(files) != 2:
+              raise SystemExit(f'Expected exactly 2 Kotlin entry files; found {len(files)}')
           for path in files:
-              source = path.read_text()
-              match = re.search(r'^package\\s+([\\w.]+)', source, re.M)
-              if not match:
-                  raise SystemExit(f'Package declaration missing: {path}')
-              package = match.group(1)
-              if package != namespace:
-                  imports = []
-                  for symbol in ('R', 'BuildConfig'):
-                      line = f'import {namespace}.{symbol}'
-                      if line not in source:
-                          imports.append(line)
-                  source = source[:match.end()] + '\\n' + '\\n'.join(imports) + source[match.end():]
-                  path.write_text(source)
-              print(f'{path.name}: package={package}; namespace={namespace}')
+              lines = path.read_text().splitlines()
+              package_index = next((i for i, line in enumerate(lines) if line.strip().startswith('package ')), None)
+              if package_index is None:
+                  lines.insert(0, 'package com.niyet.mobile')
+                  package_index = 0
+              imports = ['import com.niyet.mobile.R', 'import com.niyet.mobile.BuildConfig']
+              for item in reversed(imports):
+                  if item not in lines:
+                      lines.insert(package_index + 1, item)
+              path.write_text('\\n'.join(lines) + '\\n')
+              print(f'Updated {path}:')
+              print('\\n'.join(lines[:12]))
           PY
-          echo 'Generated app classes:'
-          find android/app/build/generated -type f \\( -name 'R.java' -o -name 'BuildConfig.java' \\) | sort | head -40
+          echo 'Confirm generated Android classes:'
+          find android/app/build -type f \\( -name 'R.java' -o -name 'BuildConfig.java' \\) | sort | head -40
         working-directory: mobile/v0.36-complete-suite
       - name: Build release AAB
         env:
