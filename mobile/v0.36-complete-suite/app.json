@@ -2,12 +2,12 @@
   "expo": {
     "name": "NİYET",
     "slug": "niyet",
-    "version": "0.43.0",
+    "version": "0.44.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.niyet.mobile",
-      "versionCode": 43
+      "versionCode": 44
     },
     "plugins": [
       "expo-sqlite",
