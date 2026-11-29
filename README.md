@@ -3,6 +3,11 @@
 NİYET is a Turkish spiritual habit and daily intention mobile app built with Expo / React Native. It combines prayer tracking, dhikr, Quran reading progress, daily planning, prayer times and optional cloud sync.
 
 ## Features
+- Redesigned mobile interface with five primary navigation destinations and accessible touch targets
+- Source-referenced daily duas and Quranic stories
+- Location-based Qibla bearing calculation
+- Authenticated AI religious Q&A Edge Function (requires server-side OPENAI_API_KEY)
+- AI music/video prompt studio with official Suno and Google Flow handoff
 - Daily intention notes and activity log
 - Five daily prayer checklist, month calendar, past-day editing, weekly/monthly summaries and streaks
 - Dhikr counter with custom label and target
@@ -42,3 +47,10 @@ Supabase provides email authentication, activity event storage and per-user clou
 ## Links
 - [GitHub Actions](https://github.com/slhkurt/NIYET_V1/actions)
 - [Supabase project dashboard](https://supabase.com/dashboard/project/cjtnmaeogjfnwyhwjprg)
+
+
+## Optional AI setup
+Deploy `supabase/functions/niyet-assistant` with JWT verification enabled. Set `OPENAI_API_KEY` as a Supabase Edge Function secret (never in the mobile `.env`). The AI Q&A screen requires a signed-in user. Music/video generation currently prepares prompts and opens the official Suno and Google Flow tools; provider-side API generation is not enabled in this release.
+
+## Release
+Current development release metadata: `0.43.0` / Android versionCode `43`. The signed AAB workflow remains responsible for applying the existing Play upload keystore.
