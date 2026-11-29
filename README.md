@@ -1,6 +1,6 @@
 # NİYET
 
-NİYET is a Turkish spiritual habit and daily intention mobile app built with Expo / React Native. It combines prayer tracking, dhikr, Quran reading progress, daily planning, prayer times and optional cloud sync.
+NİYET is a Turkish spiritual habit and daily intention mobile app built with Expo / React Native. It combines prayer tracking, dhikr, Quran reading progress, daily planning, prayer times, Qibla direction, a starter Quranic dua/story library and optional cloud sync. An initial responsive PWA web client lives under `docs/pages/app`.
 
 ## Features
 - Daily intention notes and activity log
