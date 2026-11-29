@@ -1,84 +1,58 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "npm:@supabase/server@^1";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS"
-};
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status,
-  headers: { ...cors, "Content-Type": "application/json" }
-});
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+const text=(v:unknown,fallback="")=>String(v??fallback).trim();
 
-Deno.serve(
-  withSupabase({ auth: "user" }, async (req: Request) => {
-    if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-    if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
-    const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) return json({
-      error: "Yapay zekâ servisi henüz etkinleştirilmedi. Supabase Edge Function secrets bölümüne OPENAI_API_KEY eklenmelidir."
-    }, 503);
-
-    try {
-      const body = await req.json();
-      const task = String(body?.task || "question");
-      let input = "";
-      let instructions = "";
-      let maxTokens = 700;
-      if (task === "question") {
-        input = String(body?.question || "").trim();
-        if (!input || input.length > 2000) return json({ error: "Soru 1–2000 karakter arasında olmalıdır." }, 400);
-        instructions = [
-          "Sen NİYET uygulamasının dikkatli dini bilgi asistanısın. Türkçe yanıt ver.",
-          "Kur'an ayeti veya hadis kaynağı veriyorsan sure/ayet veya güvenilir kaynak bilgisini belirt; emin olmadığın kaynak numarası uydurma.",
-          "Mezhep farklılıklarını ve yorumları kesin hüküm gibi sunma. Fetva veya kişisel dini hüküm yerine geçmediğini belirt.",
-          "Sağlık, hukuk veya kriz konularında ilgili uzman desteğinin yerini almadığını söyle.",
-          "Emin olmadığında açıkça belirt ve saygılı, dengeli yanıt ver."
-        ].join(" ");
-      } else if (task === "lyrics") {
-        const prompt = body?.prompt || {};
-        input = "Şarkı konusu: " + String(prompt.theme || "umut ve yeniden başlamak").slice(0, 500) + "\nDuygu ve tarz: " + String(prompt.mood || "duygusal, modern").slice(0, 200);
-        instructions = "Sen NİYET Stüdyo için özgün Türkçe şarkı sözleri yazan bir söz yazarısın. Türkçe, doğal ve anlamlı yaz. Çıktıyı başlık, 1. kıta, nakarat, 2. kıta, köprü ve son nakarat bölümleriyle düzenle. Mevcut sanatçıları taklit etme, telifli şarkı sözlerini kullanma veya yeniden üretme. Dini içerikte saygılı ol ve ayet/hadis uydurma.";
-        maxTokens = 1100;
-      } else if (task === "clip") {
-        const prompt = body?.prompt || {};
-        input = "Tema: " + String(prompt.theme || "umut ve yeniden başlamak").slice(0, 500) + "\nGörsel fikir: " + String(prompt.visual || "yağmur sonrası şehir").slice(0, 500) + "\nDuygu: " + String(prompt.mood || "sinematik").slice(0, 200);
-        instructions = "Sen NİYET Stüdyo için özgün müzik klibi yönetmeni ve storyboard yazarı gibi davran. Türkçe olarak 6 sahnelik, dikey 9:16 video için tutarlı bir storyboard ve her sahneye üretim promptu yaz. Kamera hareketi, ışık, renk, mekân ve sahne sürelerini belirt. Yazı, logo ve dudak senkronu isteme. Mevcut klipleri veya sanatçıların ayırt edici tarzlarını taklit etme.";
-        maxTokens = 1100;
-      } else {
-        return json({ error: "Desteklenmeyen görev." }, 400);
-      }
-
-      const upstream = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: Deno.env.get("NIYET_AI_MODEL") || "gpt-5.4-mini",
-          instructions,
-          input,
-          reasoning: { effort: "none" },
-          max_output_tokens: maxTokens,
-          store: false
-        })
-      });
-
-      const result = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        return json({ error: result?.error?.message || "Yapay zekâ sağlayıcısından yanıt alınamadı." }, 502);
-      }
-
-      const answer = (result.output || [])
-        .flatMap((item: any) => item.content || [])
-        .filter((item: any) => item.type === "output_text")
-        .map((item: any) => item.text)
-        .join("\n").trim();
-
-      if (!answer) return json({ error: "Yapay zekâ yanıtı boş döndü." }, 502);
-      return json({ answer });
-    } catch (error) {
-      return json({ error: error instanceof Error ? error.message : "İstek tamamlanamadı." }, 500);
+Deno.serve(withSupabase({auth:"user"},async(req:Request)=>{
+  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+  if(req.method!=="POST")return json({error:"Method not allowed"},405);
+  const apiKey=Deno.env.get("GEMINI_API_KEY");
+  if(!apiKey)return json({error:"Gemini servisi etkin değil. Supabase Edge Function secrets bölümüne GEMINI_API_KEY eklenmelidir."},503);
+  try{
+    const body=await req.json();
+    const task=text(body?.task,"question");
+    const prompt=body?.prompt||{};
+    let input="";
+    let instructions="";
+    let maxOutputTokens=8192;
+    if(task==="question"){
+      input=text(body?.question);
+      if(!input||input.length>12000)return json({error:"Soru 1–12.000 karakter arasında olmalıdır."},400);
+      instructions="NİYET uygulamasının dikkatli, saygılı ve kapsayıcı dini bilgi asistanısın. Türkçe yanıt ver. Kur'an ayeti belirtirken sure ve ayet numarası ver; hadis kaynağından emin değilsen numara uydurma. Mezhep ve yorum farklılıklarını açıkça belirt, ihtilaflı konularda tek görüşü kesin hüküm gibi sunma. Fetva yerine geçmediğini, kişisel ve hassas meselelerde ehil uzmana danışılmasını gerektiğinde hatırlat. Güncel bilgi gerekiyorsa doğrulanamadığını açıkça söyle. Kaynak uydurma.";
+    }else if(task==="lyrics"){
+      input=["Şarkı fikri: "+text(prompt.theme,"Umut ve yeniden başlamak"),"Duygu/ruh hâli: "+text(prompt.mood,"İçten ve güçlü"),"Anahtar kelimeler: "+text(prompt.keywords),"Şarkı yapısı: "+text(prompt.structure,"Kıta, nakarat, köprü ve çıkış"),"Kafiye/ritim/uzunluk/ton: "+text(prompt.constraints),"Şarkı tarzı: "+text(prompt.songStyle,"Özgün modern Türkçe")].join("\n");
+      instructions="NİYET Söz Asistanısın. Tamamen özgün Türkçe şarkı sözleri üret. İstenen uzunluğu ve yapıyı izle; kullanıcı belirli uzunluk istemediyse tam bir şarkı yaz. Kıta (verse), nakarat (chorus), köprü (bridge), çıkış (outro) başlıkları kullan. Kafiye, ritim, akış ve anlam bütünlüğüne dikkat et. Sonunda 2-3 uygun müzik tarzı önerisi ekle. Mevcut sanatçıları taklit etme, telifli sözleri kullanma.";
+    }else if(task==="edit_lyrics"){
+      input=["Mevcut sözler:\n"+text(prompt.lyrics),"İstenen düzenleme: "+text(prompt.instructions),"Kilitli bölümler (aynen koru): "+text(prompt.lockedSections)].join("\n\n");
+      instructions="Profesyonel Türkçe şarkı editörüsün. Kilitli olarak belirtilen bölümleri hiçbir şekilde değiştirme. Diğer bölümleri istenen yönde düzenle; anlam, ölçü, kafiye ve akışı iyileştir. Yalnızca düzenlenmiş tam sözleri ve kısa değişiklik notlarını ver. Mevcut telifli şarkı sözlerini taklit etme.";
+    }else if(task==="song_package"){
+      input=["Şarkı sözleri:\n"+text(prompt.lyrics),"Duygu: "+text(prompt.mood),"Anahtar kelimeler: "+text(prompt.keywords)].join("\n\n");
+      instructions="Müzik prodüktörü ve klip yönetmeni gibi çalış. Verilen şarkı sözlerini değiştirmeden analiz et. Sözlerle uyumlu 3 müzik tarzı alternatifi, tempo/BPM aralığı, enstrüman/vokal yaklaşımı ve klip konsepti üret. Klip için 6-10 sahnelik storyboard, her sahne için süre, kamera, ışık, renk ve video üretim promptu ver. Sözlerden doğrudan alıntı yapma; sahne akışını tematik olarak eşleştir.";
+    }else if(task==="clip"){
+      input=["Şarkı teması: "+text(prompt.theme),"Şarkı sözleri:\n"+text(prompt.lyrics),"Şarkı tarzı: "+text(prompt.songStyle),"Görsel fikir: "+text(prompt.visual),"Klip tarzı: "+text(prompt.clipStyle,"Sinematik"),"Karakter: "+text(prompt.character,"Rastgele / karakter profili yok"),"Format: "+text(prompt.format,"9:16 dikey"),"Hareket/tempo: "+text(prompt.motion,"Şarkı temposuna uyumlu")].join("\n\n");
+      instructions="NİYET Klip Asistanısın. Türkçe olarak şarkıya uyumlu 8 sahnelik düzenlenebilir storyboard yaz. Her sahne için şarkı bölümü, süre, görsel aksiyon, kamera hareketi, ışık/renk, geçiş ve bağımsız video üretim promptu ver. Karakter tutarlılığı ve istenen en-boy oranını koru. Logo, altyazı ve rastgele yazı üretme. Kullanıcı rastgele karakter seçtiyse belirgin tek bir karaktere bağlı kalma. Mevcut filmleri, klipleri veya yaşayan sanatçıların ayırt edici tarzlarını taklit etme.";
+    }else if(task==="style_suggest"){
+      input="Şarkı sözleri:\n"+text(prompt.lyrics)+"\nDuygu: "+text(prompt.mood);
+      instructions="Şarkı sözlerine göre 5 farklı özgün müzik tarzı öner. Her biri için tür, BPM aralığı, enstrümanlar, vokal karakteri ve neden uyduğunu kısa yaz. Türkçe yanıt ver.";
+    }else if(task==="suggest_zikr"){
+      input="Ruh hâli: "+text(prompt.mood)+"\nGünün saati: "+text(prompt.timeOfDay);
+      instructions="Saygılı dini içerik asistanısın. Ruh hâline uygun 3 zikir/dua öner. Her birinin Arapça metnini yalnızca doğruluğundan eminsen ver; Türkçe anlamını, güvenilir kaynak bilgisini ve kaynak kesin değilse bu durumu açıkça belirt. Sayı veya özel fazilet uydurma; önerileri bağlayıcı dini hüküm gibi sunma.";
+    }else{
+      return json({error:"Desteklenmeyen AI görevi."},400);
     }
-  })
-);
+    const model=Deno.env.get("NIYET_GEMINI_MODEL")||"gemini-2.5-flash";
+    const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+      method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},
+      body:JSON.stringify({systemInstruction:{parts:[{text:instructions}]},contents:[{role:"user",parts:[{text:input}]}],generationConfig:{maxOutputTokens,temperature:0.7}})
+    });
+    const result=await upstream.json().catch(()=>({}));
+    if(!upstream.ok)return json({error:result?.error?.message||"Gemini sağlayıcısından yanıt alınamadı."},502);
+    const answer=(result?.candidates?.[0]?.content?.parts||[]).map((p:any)=>p.text||"").join("\n").trim();
+    if(!answer)return json({error:result?.promptFeedback?.blockReason?"İstek güvenlik filtresine takıldı.":"Gemini boş yanıt döndürdü."},502);
+    return json({answer,model,task});
+  }catch(error){
+    return json({error:error instanceof Error?error.message:"İstek tamamlanamadı."},500);
+  }
+}));
