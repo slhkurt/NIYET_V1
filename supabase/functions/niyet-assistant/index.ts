@@ -8,12 +8,12 @@ const text=(v:unknown,fallback="")=>String(v??fallback).trim();
 Deno.serve(withSupabase({auth:"user"},async(req:Request)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
   if(req.method!=="POST")return json({error:"Method not allowed"},405);
-  const apiKey=Deno.env.get("GEMINI_API_KEY");
-  if(!apiKey)return json({error:"Gemini servisi etkin değil. Supabase Edge Function secrets bölümüne GEMINI_API_KEY eklenmelidir."},503);
   try{
     const body=await req.json();
     const task=text(body?.task,"question");
     if(!["question","suggest_zikr"].includes(task))return json({error:"Bu AI görevi NİYET uygulamasından kaldırıldı."},410);
+    const apiKey=Deno.env.get("GEMINI_API_KEY");
+    if(!apiKey)return json({error:"Gemini servisi etkin değil. Supabase Edge Function secrets bölümüne GEMINI_API_KEY eklenmelidir."},503);
     const prompt=body?.prompt||{};
     let input="";
     let instructions="";
