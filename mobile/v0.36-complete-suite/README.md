@@ -22,3 +22,13 @@ This integrated Expo app adds online Quran reading, location-based prayer times,
 - Notifications require device permission. Scheduled alerts are local repeating notifications; Android/iOS may apply battery/background restrictions.
 - Cloud state sync uses a timestamp-based conflict rule; concurrent edits on two devices are not merged field-by-field. Test with two signed-in devices before relying on it.
 - Android app export/device run and real API/notification testing still need to be performed in a device/build environment. No APK is included in this PR.
+
+
+## Monetization roadmap (ad-first, no subscription)
+- Core prayer, Quran reading, dhikr and intention features remain free.
+- No subscriptions are planned.
+- Rewarded ads may unlock optional extras (e.g. extra themes, advanced statistics, khatam planner) for 24 hours, with explicit opt-in and a proposed daily cap of 3.
+- Ads are never shown during Quran reading, dhikr sessions, or prayer check-in.
+- Small optional one-time support purchases may be considered later.
+- Live ads are currently disabled. AdMob app/ad-unit IDs and SDK integration, consent/privacy configuration, and testing are still required before revenue can start.
+- See `src/monetization.js` for the initial monetization configuration.
