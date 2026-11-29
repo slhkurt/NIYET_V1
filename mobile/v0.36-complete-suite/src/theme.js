@@ -56,5 +56,18 @@ export const styles = StyleSheet.create({
   calendarDay: {fontWeight: '800', color: colors.forest, fontSize: 13},
   calendarSelectedDay: {color: colors.white},
   calendarCount: {fontSize: 10, color: '#788579', marginTop: 3},
+  moreItem: {flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 4, borderBottomWidth: 1, borderColor: '#EDF1EA', minHeight: 68, borderRadius: 12},
+  moreIcon: {width: 42, height: 42, borderRadius: 14, backgroundColor: '#EEF4EC', alignItems: 'center', justifyContent: 'center', marginRight: 13},
+  moreIconText: {fontSize: 19, color: colors.forest, fontWeight: '800'},
+  moreTitle: {fontSize: 15, fontWeight: '800', color: colors.ink},
+  moreDesc: {fontSize: 12, color: colors.muted, lineHeight: 18, marginTop: 3},
+  moreChevron: {fontSize: 25, color: '#9AA79B', marginLeft: 10},
+  infoPanel: {backgroundColor: '#F3F6F0', borderRadius: 16, padding: 14, marginTop: 14, borderWidth: 1, borderColor: '#E4EBE1'},
+  infoTitle: {fontSize: 13, fontWeight: '900', color: colors.forest, marginBottom: 4},
+  arabic: {fontSize: 25, lineHeight: 48, color: colors.ink, textAlign: 'right', marginTop: 18, marginBottom: 12},
+  source: {fontSize: 12, color: '#738176', fontWeight: '700', marginTop: 14, lineHeight: 19},
+  storyBody: {fontSize: 15, lineHeight: 26, color: '#46574B', marginTop: 13},
+  qiblaPanel: {alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F6EF', borderRadius: 22, padding: 22, marginTop: 18, borderWidth: 1, borderColor: '#E3EBDD'},
+  qiblaDegree: {fontSize: 54, fontWeight: '900', color: colors.forest, fontVariant: ['tabular-nums']},
   calendarWeek: {width: '13.5%', textAlign: 'center', fontSize: 11, color: '#7A857B', paddingVertical: 7, fontWeight: '700'}
 });
