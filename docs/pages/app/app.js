@@ -110,7 +110,8 @@ if(action==='togglePrayer'){const day=today(),arr=state.prayers[day]||[];state.p
 if(action==='prayerTimes'){selectedPrayerCity=document.getElementById('prayerCity')?.value||'Konumum';await loadPrayerTimes();return;}
 if(action==='loadQuran'){await loadQuran();return;}
 if(action==='saveAyah'){state.quran.ayah=Number(button.dataset.ayah);save();toast('Okuma konumu kaydedildi.');return;}
-if(action==='chooseDhikr'){state.dhikr.label=button.dataset.label;state.dhikr.count=0;save();render();return;}\nif(action==='addDhikr'){state.dhikr.count++;save();render();return;}
+if(action==='chooseDhikr'){state.dhikr.label=button.dataset.label;state.dhikr.count=0;save();render();return;}
+if(action==='addDhikr'){state.dhikr.count++;save();render();return;}
 if(action==='saveDhikr'){state.dhikr.label=document.getElementById('dhikrLabel').value.trim()||'Zikir';state.dhikr.target=Math.max(1,Number(document.getElementById('dhikrTarget').value)||33);save();render();toast('Zikir adı ve hedefi kaydedildi.');return;}
 if(action==='resetDhikr'){state.dhikr.count=0;save();render();return;}
 if(action==='toggleTask'){const task=state.tasks.find(x=>x.id===button.dataset.id);if(task){task.done=button.checked;save();render();}return;}
