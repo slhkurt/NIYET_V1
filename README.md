@@ -8,7 +8,8 @@ NİYET, Türkçe bir manevi rutin ve günlük niyet uygulamasıdır. Android Exp
 - Mobil yerel namaz bildirimleri, vakit başına tercih ve günlük hatırlatma
 - Kıble açısı, mesafe ve cihaz sensöründen pusula yönü (cihaz kalibrasyonu gerekir)
 - Kur’an sureleri, Arapça metin, Türkçe meal, okuma konumu ve sure ses bağlantısı
-- Kaynak referanslı başlangıç dua ve kıssa koleksiyonu, favoriler ve son hikâyeye dönme
+- Kategorili dua koleksiyonu, favoriler; Peygamber/sahabe/ibret/tasavvuf hikâyeleri ve son hikâyeye dönme
+- Mobil ve web TTS hikâye okuma, mobil mikrofon kaydı ve ses profili ön dinleme
 - Zikirmatik, hedef, geçmiş ve Gemini ruh hâline göre zikir önerisi
 - Supabase e-posta/şifre kimlik doğrulama, şifre sıfırlama, kullanıcı bazlı bulut eşitleme ve hesap silme
 - Gemini tabanlı dini soru-cevap; Google Search grounding ve kaynak bağlantıları
@@ -39,8 +40,8 @@ Supabase Dashboard → Edge Functions → Secrets bölümüne GEMINI_API_KEY ekl
 ## Dürüst kapsam sınırları
 - NİYET şu anda Suno/Flow/Veo gibi sağlayıcıların yerine doğrudan MP3/WAV veya MP4 üretmez. Metin, söz, tarz ve storyboard hazırlar; dış üretim araçlarına geçiş sunar.
 - Ses/karakter dosyası profili saklamak, ses klonlama veya video üretimi anlamına gelmez.
-- Mobil dosya seçici ve profil yükleme CI/gerçek cihazda doğrulanmalıdır.
-- Native ana ekran/kilit ekranı widget'ları, Web Push, mikrofonla ses kaydı, sesli sohbet, TTS hikâye dinleme, telefon/Google/Apple oturumu ve tam iOS doğrulaması henüz tamamlanmamıştır.
+- Mobil dosya seçici, mikrofon kaydı ve profil yükleme CI/gerçek cihazda doğrulanmalıdır.
+- Native ana ekran/kilit ekranı widget'ları, Web Push, tam çift yönlü sesli sohbet, arka plan TTS, telefon/Google/Apple sağlayıcılarının canlı yapılandırması ve tam iOS doğrulaması henüz tamamlanmamıştır.
 - Eşzamanlı cihaz düzenlemelerinde alan bazlı çakışma çözümü bulunmamaktadır.
 - Dua/hikâye koleksiyonu başlangıç seviyesindedir; dini içerikler yayın öncesi uzman kontrolünden geçmelidir.
 
