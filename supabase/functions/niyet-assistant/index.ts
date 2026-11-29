@@ -45,7 +45,7 @@ Deno.serve(withSupabase({auth:"user"},async(req:Request)=>{
     const model=Deno.env.get("NIYET_GEMINI_MODEL")||"gemini-2.5-flash";
     const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
       method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},
-      body:JSON.stringify({systemInstruction:{parts:[{text:instructions}]},contents:[{role:"user",parts:[{text:input}]}],generationConfig:{maxOutputTokens,temperature:0.7},...(task==="question"?{tools:[{googleSearch:{}}]}:{})})
+      body:JSON.stringify({systemInstruction:{parts:[{text:instructions}]},contents:[{role:"user",parts:[{text:input}]}],generationConfig:{maxOutputTokens,temperature:0.7},...(task==="question"?{tools:[{google_search:{}}]}:{})})
     });
     const result=await upstream.json().catch(()=>({}));
     if(!upstream.ok)return json({error:result?.error?.message||"Gemini sağlayıcısından yanıt alınamadı."},502);
