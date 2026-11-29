@@ -1,6 +1,6 @@
 {
   "name": "niyet-mobile",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -19,7 +19,6 @@
     "expo-notifications": "~0.32.12",
     "react-native-google-mobile-ads": "^15.7.0",
     "expo-sensors": "~15.0.8",
-    "expo-document-picker": "~14.0.8",
     "expo-audio": "~1.1.1",
     "expo-speech": "~14.0.8",
     "expo-asset": "~12.0.14",
