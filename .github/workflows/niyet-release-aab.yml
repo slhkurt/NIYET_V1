@@ -51,42 +51,6 @@ jobs:
           s = p.read_text()
           nl = chr(10)
 
-          # Explicitly configure the Android namespace and generated BuildConfig.
-          android_match = re.search(r'\\bandroid\\s*\\{', s)
-          if not android_match:
-              raise SystemExit('android block not found')
-          android_open = s.find('{', android_match.start(), android_match.end())
-          android_close = block_end(s, android_open)
-          android_body = s[android_open + 1:android_close]
-
-          if not re.search(r'\\bnamespace\\s+[\\"\\']com\\.niyet\\.mobile[\\"\\']', android_body):
-              s = s[:android_open + 1] + nl + '    namespace "com.niyet.mobile"' + s[android_open + 1:]
-              android_match = re.search(r'\\bandroid\\s*\\{', s)
-              android_open = s.find('{', android_match.start(), android_match.end())
-              android_close = block_end(s, android_open)
-              android_body = s[android_open + 1:android_close]
-
-          features_match = re.search(r'\\bbuildFeatures\\s*\\{', android_body)
-          if features_match:
-              features_open = android_open + 1 + android_body.find('{', features_match.start(), features_match.end())
-              features_close = block_end(s, features_open)
-              features_body = s[features_open + 1:features_close]
-              if not re.search(r'\\bbuildConfig\\s+true\\b', features_body):
-                  s = s[:features_open + 1] + nl + '        buildConfig true' + s[features_open + 1:]
-          else:
-              s = s[:android_close] + nl + '    buildFeatures {' + nl + '        buildConfig true' + nl + '    }' + s[android_close:]
-
-                    # Ensure a release signing config exists, even when Expo already
-          # generated a signingConfigs block containing only debug.
-          m = re.search(r'\bsigningConfigs\s*\{', s)
-          if not m:
-              android = re.search(r'\bandroid\s*\{', s)
-              if not android:
-                  raise SystemExit('android block not found')
-              pos = android.end()
-              s = s[:pos] + nl + '    signingConfigs {' + nl + '    }' + s[pos:]
-              m = re.search(r'\bsigningConfigs\s*\{', s)
-
           def block_end(source, open_brace):
               depth = 0
               for i in range(open_brace, len(source)):
@@ -98,7 +62,36 @@ jobs:
                           return i
               raise SystemExit('Unclosed Gradle block')
 
-          signing_open = s.find('{', m.start(), m.end())
+          # Ensure Android namespace and BuildConfig generation.
+          android_match = re.search(r'\bandroid\s*\{', s)
+          if not android_match:
+              raise SystemExit('android block not found')
+          android_open = s.find('{', android_match.start(), android_match.end())
+          android_close = block_end(s, android_open)
+          android_body = s[android_open + 1:android_close]
+
+          if not re.search(r'\bnamespace\s+["\']com\.niyet\.mobile["\']', android_body):
+              s = s[:android_open + 1] + nl + '    namespace "com.niyet.mobile"' + s[android_open + 1:]
+              android_match = re.search(r'\bandroid\s*\{', s)
+              android_open = s.find('{', android_match.start(), android_match.end())
+              android_close = block_end(s, android_open)
+              android_body = s[android_open + 1:android_close]
+
+          features_match = re.search(r'\bbuildFeatures\s*\{', android_body)
+          if features_match:
+              features_open = android_open + 1 + android_body.find('{', features_match.start(), features_match.end())
+              features_close = block_end(s, features_open)
+              features_body = s[features_open + 1:features_close]
+              if not re.search(r'\bbuildConfig\s+true\b', features_body):
+                  s = s[:features_open + 1] + nl + '        buildConfig true' + s[features_open + 1:]
+          else:
+              s = s[:android_close] + nl + '    buildFeatures {' + nl + '        buildConfig true' + nl + '    }' + s[android_close:]
+
+          # Ensure a release signing config exists, even when Expo generated only debug.
+          signing_match = re.search(r'\bsigningConfigs\s*\{', s)
+          if not signing_match:
+              raise SystemExit('signingConfigs block not found')
+          signing_open = s.find('{', signing_match.start(), signing_match.end())
           signing_close = block_end(s, signing_open)
           signing_body = s[signing_open + 1:signing_close]
           if not re.search(r'\brelease\s*\{', signing_body):
@@ -128,7 +121,7 @@ jobs:
                    + s[release_open + 1:])
 
           p.write_text(s)
-          print('Configured release signing')
+          print('Configured Android namespace, BuildConfig, and release signing')
           PY
         working-directory: mobile/v0.36-complete-suite
       - name: Build release AAB
