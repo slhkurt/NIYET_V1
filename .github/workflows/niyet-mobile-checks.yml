@@ -1,4 +1,7 @@
 name: NİYET mobile checks
+concurrency:
+  group: niyet-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   pull_request:
     paths:
