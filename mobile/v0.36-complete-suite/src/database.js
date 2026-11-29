@@ -26,6 +26,7 @@ export function addDhikr(){touchCloudState();db.runSync('UPDATE dhikr SET count=
 export function resetDhikr(label,target){touchCloudState();db.runSync('UPDATE dhikr SET count=0,target=?,label=? WHERE id=1',[target,label]);}
 export function quranProgress(){return db.getFirstSync('SELECT surah,ayah,notes FROM quran_progress WHERE id=1');}
 export function saveQuran(surah,ayah,notes=''){touchCloudState();db.runSync('UPDATE quran_progress SET surah=?,ayah=?,notes=? WHERE id=1',[surah,Number(ayah)||0,notes]);log('quran_bookmark',{surah,ayah:Number(ayah)||0});}
+export function clearLocalUserData(){db.withTransactionSync(()=>{db.runSync('DELETE FROM activity_events');db.runSync('DELETE FROM prayers');db.runSync('DELETE FROM preferences');db.runSync('UPDATE dhikr SET count=0,target=33,label=? WHERE id=1',['Subhanallah']);db.runSync('UPDATE quran_progress SET surah=?,ayah=0,notes=? WHERE id=1',['','']);db.runSync('DELETE FROM plan_tasks');});}
 export function setPref(k,v){db.runSync('INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',[k,JSON.stringify(v)]);}
 export function getPref(k,f=null){const r=db.getFirstSync('SELECT value FROM preferences WHERE key=?',[k]);return r?JSON.parse(r.value):f;}
 export function pending(){return db.getAllSync('SELECT * FROM activity_events WHERE synced=0');}
