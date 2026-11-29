@@ -1,7 +1,7 @@
 name: NİYET mobile checks
 concurrency:
   group: niyet-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 on:
   pull_request:
     paths:
@@ -10,6 +10,9 @@ on:
     branches:
       - niyet-v0.40-quran-prayer-planner
       - main
+    paths:
+      - 'mobile/v0.36-complete-suite/**'
+      - '.github/workflows/niyet-mobile-checks.yml'
 jobs:
   android-bundle-check:
     runs-on: ubuntu-latest
