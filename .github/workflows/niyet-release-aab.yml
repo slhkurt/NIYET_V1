@@ -1,0 +1,77 @@
+name: NİYET Android signed AAB
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: niyet-release-aab
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check release signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || (echo "::error::Set ANDROID_KEYSTORE_BASE64 repository secret"; exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "::error::Set ANDROID_KEYSTORE_PASSWORD repository secret"; exit 1)
+          test -n "$KEY_ALIAS" || (echo "::error::Set ANDROID_KEY_ALIAS repository secret"; exit 1)
+          test -n "$KEY_PASSWORD" || (echo "::error::Set ANDROID_KEY_PASSWORD repository secret"; exit 1)
+      - name: Install dependencies
+        run: npm install
+        working-directory: mobile/v0.36-complete-suite
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install --non-interactive
+        working-directory: mobile/v0.36-complete-suite
+      - name: Prepare keystore and signing configuration
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > android/app/niyet-release.keystore
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          signing = '''    signingConfigs {
+          release {
+              storeFile file("niyet-release.keystore")
+              storePassword System.getenv("KEYSTORE_PASSWORD")
+              keyAlias System.getenv("KEY_ALIAS")
+              keyPassword System.getenv("KEY_PASSWORD")
+          }
+      }
+      '''
+          if 'signingConfigs {' not in s:
+              s = s.replace('android {', 'android {\\n' + signing, 1)
+          if 'signingConfig signingConfigs.release' not in s:
+              s = s.replace('buildTypes {\\n        release {', 'buildTypes {\\n        release {\\n            signingConfig signingConfigs.release', 1)
+          p.write_text(s)
+          PY
+        working-directory: mobile/v0.36-complete-suite
+      - name: Build release AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease
+        working-directory: mobile/v0.36-complete-suite/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: niyet-release-aab
+          path: mobile/v0.36-complete-suite/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
