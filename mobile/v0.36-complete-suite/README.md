@@ -37,4 +37,5 @@ This integrated Expo app adds online Quran reading, location-based prayer times,
 - Banner placement is restricted to the home summary; prayer, Quran, and dhikr tabs are excluded. Rewarded access is opt-in, grants a 24-hour summary, and has a daily cap of 3 completed rewards.
 - Before production: configure AdMob Privacy & Messaging (EEA/UK consent message as applicable), verify the consent form on a device, review Google Play Console App content / Ads declaration, complete Data safety and privacy-policy disclosures, replace the test-mode flag only after validation, and test the real build on-device.
 - This SDK requires a native development build; Expo Go is not supported.
+- Supabase client defaults to the project's public publishable key and URL, so cloud auth/sync works in CI builds without injecting secrets. RLS is the security boundary; never ship a secret/service-role key in the app.
 - See `src/monetization.js` for the initial monetization configuration and `src/admobConfig.js` for ad IDs/policy.
