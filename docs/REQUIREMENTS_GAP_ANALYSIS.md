@@ -102,7 +102,7 @@ Bu belge, 2026-11-29 tarihli ürün talebini mobil Expo uygulaması, web PWA, Su
 
 1. Supabase Dashboard → Edge Functions → Secrets bölümünde GEMINI_API_KEY varlığı doğrulanmalı; yoksa eklenmeli. Anahtar sohbetten paylaşılmamalı ve mobil .env dosyasına konmamalı.
 2. Supabase Auth e-posta şablonu ve şifre sıfırlama redirect URL'si gerçek cihazda doğrulanmalı.
-3. Google/Apple/telefon sağlayıcıları için sağlayıcı hesapları, Supabase Auth yapılandırması ve mobil deep-link akışı kurulmalı.
+3. Google/Apple/telefon giriş akışlarının mobil ve web kodu eklendi. Google/Apple sağlayıcı kimlik bilgileri, SMS sağlayıcısı, Supabase redirect URL listesi (niyet://auth/callback) ve gerçek cihaz testi yapılandırılmalı.
 4. Android mikrofon kaydı, ses ön dinlemesi, dosya seçici ve özel Storage yüklemesi gerçek cihazda; 50 MB limit ve izinler dahil test edilmeli.
 5. Gerçek müzik/video üretimi isteniyorsa yetkili sağlayıcı API'leri, maliyet/limit, kullanıcı onayı, iş kuyruğu, depolama ve güvenli indirme altyapısı kurulmalı.
 6. Güncel commit için CI'nin yeşil olması, imzalı AAB üretilmesi ve aynı upload sertifikasıyla doğrulanması gerekiyor.
