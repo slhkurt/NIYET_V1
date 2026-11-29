@@ -6,7 +6,8 @@ export const admobConfig = {
   productionAdsEnabled: false,
   androidAppId: 'ca-app-pub-7113416520035989~5459945192',
   publisherId: 'pub-7113416520035989',
-  protectedScreens: ['quran-reading', 'dhikr-session', 'prayer-checkin'],
+  protectedScreens: ['quran', 'dhikr', 'prayer', 'quran-reading', 'dhikr-session', 'prayer-checkin'],
+  shouldShowBannerOnHome: true,
   dailyRewardLimit: 3,
   rewardedAccessHours: 24,
   testIds: {
@@ -21,5 +22,11 @@ export const admobConfig = {
   },
 };
 export function shouldServeAds(screen) {
-  return admobConfig.testAdsEnabled && !admobConfig.protectedScreens.includes(screen);
+  return (admobConfig.testAdsEnabled || admobConfig.productionAdsEnabled) && !admobConfig.protectedScreens.includes(screen);
+}
+export function getBannerAdUnitId() {
+  return admobConfig.productionAdsEnabled ? admobConfig.productionIds.banner : admobConfig.testIds.banner;
+}
+export function getRewardedAdUnitId() {
+  return admobConfig.productionAdsEnabled ? admobConfig.productionIds.rewarded : admobConfig.testIds.rewarded;
 }
