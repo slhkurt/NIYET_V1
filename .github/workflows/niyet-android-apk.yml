@@ -8,10 +8,10 @@ on:
       - main
       - niyet-v0.40-quran-prayer-planner
       - niyet-v0.40-android-build
+    paths:
+      - 'mobile/v0.36-complete-suite/**'
+      - '.github/workflows/niyet-android-apk.yml'
   workflow_dispatch:
-  paths:
-    - 'mobile/v0.36-complete-suite/**'
-    - '.github/workflows/niyet-android-apk.yml'
 jobs:
   apk:
     runs-on: ubuntu-latest
