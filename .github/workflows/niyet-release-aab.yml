@@ -142,7 +142,7 @@ jobs:
           android_close = find_block_end(source, android_open)
           android_body = source[android_open + 1:android_close]
 
-          namespace_pattern = r"(?m)^(\s*)namespace\s+[\"'][^\"']+[\"']\s*$"
+          namespace_pattern = r"""(?m)^(\s*)namespace\s+["'][^"']+["']\s*$"""
           namespace_match = re.search(namespace_pattern, android_body)
           if namespace_match:
               absolute_start = android_open + 1 + namespace_match.start()
