@@ -1,0 +1,25 @@
+name: NİYET web checks
+on:
+  pull_request:
+    paths:
+      - 'docs/pages/**'
+      - '.github/workflows/niyet-web-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/pages/**'
+      - '.github/workflows/niyet-web-checks.yml'
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check web JavaScript syntax
+        run: node --check docs/pages/app/app.js
+      - name: Validate web manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('docs/pages/app/manifest.webmanifest','utf8'))"
+      - name: Verify app shell files
+        run: test -s docs/pages/app/index.html && test -s docs/pages/app/styles.css && test -s docs/pages/app/sw.js && test -s docs/pages/app/icon.svg

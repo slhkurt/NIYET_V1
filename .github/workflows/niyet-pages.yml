@@ -28,8 +28,9 @@ jobs:
           mkdir -p site
           cp docs/privacy-policy.html site/privacy-policy.html
           cp docs/support.html site/support.html
+          if [ -d docs/pages ]; then cp -R docs/pages/. site/; fi
           cat > site/index.html <<'EOF'
-          <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NİYET</title><style>body{font:17px/1.6 system-ui;max-width:760px;margin:auto;padding:28px;background:#faf9f6;color:#202522}h1{color:#365642}a{color:#365642}</style></head><body><h1>NİYET</h1><p>Namaz, zikir, Kur'an ve günlük manevi rutinlerini takip et.</p><ul><li><a href="./privacy-policy.html">Gizlilik Politikası</a></li><li><a href="./support.html">Destek</a></li></ul></body></html>
+          <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NİYET</title><style>body{font:17px/1.6 system-ui;max-width:760px;margin:auto;padding:28px;background:#faf9f6;color:#202522}h1{color:#365642}a{color:#365642}</style></head><body><h1>NİYET</h1><p>Namaz, Kur’an, dua, zikir ve günlük manevi rutinlerini takip et.</p><p><a href="./app/">NİYET Web Uygulamasını Aç</a></p><ul><li><a href="./privacy-policy.html">Gizlilik Politikası</a></li><li><a href="./support.html">Destek</a></li></ul></body></html>
           EOF
           touch site/.nojekyll
       - uses: actions/configure-pages@v5

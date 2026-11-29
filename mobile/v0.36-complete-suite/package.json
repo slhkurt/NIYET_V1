@@ -1,6 +1,6 @@
 {
   "name": "niyet-mobile",
-  "version": "0.42.0",
+  "version": "0.43.0",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -17,6 +17,12 @@
     "@react-native-async-storage/async-storage": "^2.2.0",
     "expo-location": "~19.0.7",
     "expo-notifications": "~0.32.12",
-    "react-native-google-mobile-ads": "^15.7.0"
+    "react-native-google-mobile-ads": "^15.7.0",
+    "expo-sensors": "~15.0.8",
+    "expo-document-picker": "~14.0.8",
+    "expo-audio": "~1.1.1",
+    "expo-speech": "~14.0.8",
+    "expo-asset": "~12.0.14",
+    "expo-web-browser": "~15.0.11"
   }
 }

@@ -40,7 +40,7 @@ jobs:
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
           const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           if (app.version !== pkg.version) throw new Error('app.json and package.json versions differ');
-          if (app.version !== '0.42.0') throw new Error('Unexpected app version: ' + app.version);
+          if (app.version !== '0.43.0') throw new Error('Unexpected app version: ' + app.version);
           if (app.android?.package !== 'com.niyet.mobile') throw new Error('Unexpected Android application ID');
           if (!Number.isInteger(app.android?.versionCode) || app.android.versionCode < 1) throw new Error('Android versionCode is missing or invalid');
           console.log(JSON.stringify({ version: app.version, versionCode: app.android.versionCode, applicationId: app.android.package }, null, 2));
@@ -312,7 +312,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: niyet-release-aab-v0.42.0
+          name: niyet-release-aab-v0.43.0
           path: mobile/v0.36-complete-suite/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30

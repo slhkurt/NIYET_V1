@@ -1,44 +1,52 @@
 # NİYET
 
-NİYET is a Turkish spiritual habit and daily intention mobile app built with Expo / React Native. It combines prayer tracking, dhikr, Quran reading progress, daily planning, prayer times and optional cloud sync.
+NİYET, Türkçe bir manevi rutin ve günlük niyet uygulamasıdır. Android Expo uygulaması ve web PWA aynı Supabase projesine bağlanır.
 
-## Features
-- Daily intention notes and activity log
-- Five daily prayer checklist, month calendar, past-day editing, weekly/monthly summaries and streaks
-- Dhikr counter with custom label and target
-- Quran surah reader with Arabic and Turkish translation, verse bookmark and resume reading
-- Location-based prayer time lookup and local prayer reminders
-- Daily personal plan with task notes, duration and completion
-- Supabase email authentication and user-scoped cloud state sync
-- SQLite offline storage
+## Mevcut modüller
+- Günlük niyet, ibadet takibi, takvim ve günlük plan
+- Namaz vakitleri: konum/şehir, altı vakit, hesaplama yöntemi, sıradaki namaz geri sayımı
+- Mobil yerel namaz bildirimleri, vakit başına tercih ve günlük hatırlatma
+- Kıble açısı, mesafe ve cihaz sensöründen pusula yönü (cihaz kalibrasyonu gerekir)
+- Kur’an sureleri, Arapça metin, Türkçe meal, okuma konumu ve sure ses bağlantısı
+- Kaynak referanslı başlangıç dua ve kıssa koleksiyonu, favoriler ve son hikâyeye dönme
+- Zikirmatik, hedef, geçmiş ve Gemini ruh hâline göre zikir önerisi
+- Supabase e-posta/şifre kimlik doğrulama, şifre sıfırlama, kullanıcı bazlı bulut eşitleme ve hesap silme
+- Gemini tabanlı dini soru-cevap; Google Search grounding ve kaynak bağlantıları
+- Gemini destekli söz üretimi, söz düzenleme, tarz önerisi, uyumlu üretim paketi ve klip storyboardu
+- Ses/karakter profili dosyalarını özel Supabase Storage'a yükleme, listeleme ve silme
+- Yerel/offline kayıt ve kullanıcı bazlı RLS politikaları
 
-## Mobile app
-Source: `mobile/v0.36-complete-suite`
+## Teknik yapı
+- Mobil kaynak: mobile/v0.36-complete-suite
+- Web PWA: docs/pages/app
+- Backend: Supabase projesi cjtnmaeogjfnwyhwjprg
+- Edge Function: supabase/functions/niyet-assistant
+- Mobil yerel veri: SQLite; bulut verisi: Supabase Postgres + Storage
 
-### Setup
-1. Install Node.js 20 or later and Android Studio / Android SDK for local Android builds.
-2. Copy `.env.example` to `.env` inside the mobile folder.
-3. Add the Supabase project URL and publishable (or legacy anon) key. Never add a service-role key to the mobile app.
-4. From the mobile folder, run `npm install`.
-5. Start development with `npx expo start`.
+## Mobil geliştirme
+1. mobile/v0.36-complete-suite dizininde .env.example dosyasını .env olarak kopyala.
+2. Supabase URL ve publishable/anon anahtarını tanımla. Service-role anahtarını mobil uygulamaya koyma.
+3. npm install
+4. npm test
+5. npx expo install --check
+6. npx expo start
 
-### Tests
-Run the pure logic tests from the mobile folder:
-`npm test`
+Android CI, Actions sekmesinde Expo export ve test sonuçlarını gösterir. Başarılı CI tek başına gerçek cihaz doğrulaması veya Play Store yayın onayı değildir.
 
-Android CI workflows are under `.github/workflows`. CI results and APK artifacts (when a build completes successfully) are available on the repository Actions page.
+## Gemini AI kurulumu
+Supabase Dashboard → Edge Functions → Secrets bölümüne GEMINI_API_KEY eklenmelidir. İsteğe bağlı model değişkeni NIYET_GEMINI_MODEL olabilir. API anahtarı yalnızca sunucuda tutulur; mobil uygulama kaynak koduna veya .env dosyasına eklenmez. Anahtar eklenmeden AI soru-cevap, zikir önerisi ve stüdyo metin üretimi canlı çalışmaz.
 
-## Backend
-Supabase provides email authentication, activity event storage and per-user cloud state. Row-level security policies are required to isolate each account's data.
+## Dürüst kapsam sınırları
+- NİYET şu anda Suno/Flow/Veo gibi sağlayıcıların yerine doğrudan MP3/WAV veya MP4 üretmez. Metin, söz, tarz ve storyboard hazırlar; dış üretim araçlarına geçiş sunar.
+- Ses/karakter dosyası profili saklamak, ses klonlama veya video üretimi anlamına gelmez.
+- Mobil dosya seçici ve profil yükleme CI/gerçek cihazda doğrulanmalıdır.
+- Native ana ekran/kilit ekranı widget'ları, Web Push, mikrofonla ses kaydı, sesli sohbet, TTS hikâye dinleme, telefon/Google/Apple oturumu ve tam iOS doğrulaması henüz tamamlanmamıştır.
+- Eşzamanlı cihaz düzenlemelerinde alan bazlı çakışma çözümü bulunmamaktadır.
+- Dua/hikâye koleksiyonu başlangıç seviyesindedir; dini içerikler yayın öncesi uzman kontrolünden geçmelidir.
 
-## Data and service notes
-- SQLite stores data locally for offline use.
-- Quran content and prayer times require internet access.
-- Location permission is used only to calculate prayer timings.
-- Prayer reminders are scheduled locally on the device.
-- Whole-state cloud synchronization currently uses timestamps; simultaneous multi-device edits are not yet merged per field. Back up important data and verify sync behavior before relying on it.
-- This repository is under development. A successful CI run, generated APK, and real-device validation are required before calling a build release-ready.
-
-## Links
-- [GitHub Actions](https://github.com/slhkurt/NIYET_V1/actions)
-- [Supabase project dashboard](https://supabase.com/dashboard/project/cjtnmaeogjfnwyhwjprg)
+## Bağlantılar
+- GitHub: https://github.com/slhkurt/NIYET_V1
+- Actions: https://github.com/slhkurt/NIYET_V1/actions
+- Supabase: https://supabase.com/dashboard/project/cjtnmaeogjfnwyhwjprg
+- Gizlilik: https://slhkurt.github.io/NIYET_V1/privacy-policy.html
+- Destek: https://slhkurt.github.io/NIYET_V1/support.html
