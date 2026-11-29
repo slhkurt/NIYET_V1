@@ -4,9 +4,9 @@ let supabase=null;
 async function ensureSupabase(){if(!supabase){const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});}return supabase;}
 const KEY='niyet.web.state.v1';
 const PRAYERS=['Sabah','Öğle','İkindi','Akşam','Yatsı'];
-const defaultState={prayers:{},dhikr:{count:0,target:33,label:'Subhanallah'},tasks:[],intention:'',quran:{surah:1,ayah:0},duaFavorites:[]};
-function loadState(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');return {...defaultState,...saved,dhikr:{...defaultState.dhikr,...saved.dhikr},quran:{...defaultState.quran,...saved.quran}};}catch(_){return structuredClone(defaultState);}}
-let state=loadState(),view='home',session=null,surahData=null,selectedDua=null,selectedStory=null,qiblaResult=null,prayerTimes=[],assistantQuestion='',assistantAnswer='',assistantBusy=false,studioIdea='',studioMood='',studioVisual='',studioLyrics='',studioClipPrompt='',studioBusy=false;
+const defaultState={prayers:{},dhikr:{count:0,target:33,label:'Subhanallah'},tasks:[],intention:'',quran:{surah:1,ayah:0},duaFavorites:[],settings:{theme:'system',fontScale:1},studioDrafts:[]};
+function loadState(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');return {...defaultState,...saved,settings:{...defaultState.settings,...saved.settings},dhikr:{...defaultState.dhikr,...saved.dhikr},quran:{...defaultState.quran,...saved.quran},studioDrafts:saved.studioDrafts||[]};}catch(_){return structuredClone(defaultState);}}
+let state=loadState(),view='home',session=null,surahData=null,selectedDua=null,selectedStory=null,qiblaResult=null,prayerTimes=[],assistantQuestion='',assistantAnswer='',assistantBusy=false,assistantConversations=[],assistantMessages=[],assistantConversationId=null,studioIdea='',studioMood='',studioVisual='',studioLyrics='',studioClipPrompt='',studioPackage='',studioBusy=false,themeMode=state.settings.theme||localStorage.getItem('niyet.theme.mode')||'system';
 const main=document.getElementById('main'),toastNode=document.getElementById('toast');
 const duaLibrary=[
 {id:'d201',title:'Dünya ve ahiret iyiliği',arabic:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',read:'Rabbena âtinâ fid-dünyâ haseneten ve fil-âhireti haseneten ve kınâ azâben-nâr.',meaning:'Rabbimiz! Bize dünyada da iyilik ver, ahirette de iyilik ver ve bizi ateş azabından koru.',source:'Bakara 2:201'},
@@ -27,6 +27,8 @@ const prayerCities=[{name:'İstanbul',latitude:41.0082,longitude:28.9784},{name:
 let selectedPrayerCity='Konumum',compassHeading=null;
 function hijriDate(){try{return new Intl.DateTimeFormat('tr-TR-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(new Date());}catch(_){return 'Hicrî takvim desteklenmiyor.';}}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function applyTheme(mode){themeMode=mode;localStorage.setItem('niyet.theme.mode',mode);const dark=mode==='dark'||(mode==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);document.body.classList.toggle('dark',!!dark);document.documentElement.style.setProperty('--font-scale',String(state.settings.fontScale||1));}
+function updateSettings(patch){state.settings={...state.settings,...patch};save();applyTheme(state.settings.theme||themeMode);render();toast('Ayarların kaydedildi.');}
 function save(){state._updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(state));}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(message){toastNode.textContent=message;toastNode.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>toastNode.classList.remove('show'),2600);}
