@@ -1,7 +1,7 @@
 name: NİYET Android APK build
 concurrency:
   group: niyet-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 on:
   push:
     branches:
@@ -9,6 +9,9 @@ on:
       - niyet-v0.40-quran-prayer-planner
       - niyet-v0.40-android-build
   workflow_dispatch:
+  paths:
+    - 'mobile/v0.36-complete-suite/**'
+    - '.github/workflows/niyet-android-apk.yml'
 jobs:
   apk:
     runs-on: ubuntu-latest
