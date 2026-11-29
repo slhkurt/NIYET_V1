@@ -235,7 +235,7 @@ jobs:
 
           # Replace the entire release signing config, even if Expo generated
           # one already. This prevents stale/debug keystore values surviving.
-          start, end = block_span(text, r"\\bsigningConfigs\\s*\\{")
+          start, end = block_span(text, r"\bsigningConfigs\s*\{")
           signing_body = (
               nl + "        debug {"
               + nl + "            storeFile file('debug.keystore')"
@@ -255,8 +255,8 @@ jobs:
 
           # Explicitly remove any previous signingConfig assignment from the
           # release build type and set the validated release config exactly once.
-          start, end = block_span(text, r"\\bbuildTypes\\s*\\{")
-          release_match = re.search(r"\\brelease\\s*\\{", text[start + 1:end])
+          start, end = block_span(text, r"\bbuildTypes\s*\{")
+          release_match = re.search(r"\brelease\s*\{", text[start + 1:end])
           if not release_match:
               raise SystemExit("release buildType block missing")
           rel_open = start + 1 + text[start + 1:end].find("{", release_match.start(), release_match.end())
@@ -272,7 +272,7 @@ jobs:
           if rel_end is None:
               raise SystemExit("Unbalanced release buildType block")
           body = text[rel_open + 1:rel_end]
-          body = re.sub(r"(?m)^\\s*signingConfig\\s+signingConfigs\\.\\w+\\s*\\n?", "", body)
+          body = re.sub(r"(?m)^\s*signingConfig\s+signingConfigs\.\w+\s*\n?", "", body)
           body = nl + "            signingConfig signingConfigs.release" + body
           text = text[:rel_open + 1] + body + text[rel_end:]
           path.write_text(text)
@@ -282,7 +282,7 @@ jobs:
           check = path.read_text()
           if 'storeFile file("niyet-release.keystore")' not in check and "storeFile file('niyet-release.keystore')" not in check:
               raise SystemExit("Release keystore path was not configured")
-          if not re.search(r"(?s)buildTypes\\s*\\{.*?release\\s*\\{\\s*signingConfig signingConfigs\\.release", check):
+          if not re.search(r"(?s)buildTypes\s*\{.*?release\s*\{\s*signingConfig signingConfigs\.release", check):
               raise SystemExit("Release build type is not wired to signingConfigs.release")
           print("Release signing configuration forcibly set to NİYET upload keystore.")
           PY
