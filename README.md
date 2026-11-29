@@ -50,3 +50,7 @@ Supabase provides email authentication, activity event storage and per-user clou
 Deploy `supabase/functions/niyet-assistant` with JWT verification enabled. In Supabase Dashboard → Edge Functions → Secrets, add `OPENAI_API_KEY`. The key must remain server-side and must never be placed in the mobile `.env` or app bundle. Optional model override: `NIYET_AI_MODEL`. AI Q&A is unavailable until this secret is configured.
 
 NİYET Studio currently prepares original music/video prompts and opens the official Suno and Google Flow creation pages. Direct generation, task status, storage and export require separate provider API agreements/credentials and are not represented as active yet.
+
+
+## AI and Studio integration
+The authenticated NİYET AI screen calls `supabase/functions/niyet-assistant` (JWT required). Add `OPENAI_API_KEY` under Supabase Dashboard → Edge Functions → Secrets before using live answers. Never put the provider key in the mobile app. The Studio builds shareable original prompts and opens official Suno / Google Flow pages; direct media generation, provider job tracking and storage require separate provider APIs and credentials.
