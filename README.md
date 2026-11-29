@@ -10,6 +10,8 @@ NİYET is a Turkish spiritual habit and daily intention mobile app built with Ex
 - Location-based prayer time lookup and local prayer reminders
 - Daily personal plan with task notes, duration and completion
 - Supabase email authentication and user-scoped cloud state sync
+- Authenticated NİYET AI religious Q&A via Supabase Edge Function (requires server-side `OPENAI_API_KEY`)
+- Music/video prompt builder with native share and official Suno / Google Flow handoff
 - SQLite offline storage
 
 ## Mobile app
@@ -42,3 +44,9 @@ Supabase provides email authentication, activity event storage and per-user clou
 ## Links
 - [GitHub Actions](https://github.com/slhkurt/NIYET_V1/actions)
 - [Supabase project dashboard](https://supabase.com/dashboard/project/cjtnmaeogjfnwyhwjprg)
+
+
+## Optional AI setup
+Deploy `supabase/functions/niyet-assistant` with JWT verification enabled. In Supabase Dashboard → Edge Functions → Secrets, add `OPENAI_API_KEY`. The key must remain server-side and must never be placed in the mobile `.env` or app bundle. Optional model override: `NIYET_AI_MODEL`. AI Q&A is unavailable until this secret is configured.
+
+NİYET Studio currently prepares original music/video prompts and opens the official Suno and Google Flow creation pages. Direct generation, task status, storage and export require separate provider API agreements/credentials and are not represented as active yet.
