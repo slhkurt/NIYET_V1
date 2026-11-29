@@ -49,7 +49,7 @@ The workflow uploads `app-release.aab` as a GitHub Actions artifact; it does not
 - Notifications are scheduled locally and require device permission.
 - AdMob currently uses test ad-unit IDs in development. Live ads remain disabled until consent and Play disclosures are validated.
 - AdMob requires a native build; Expo Go is not supported.
-- Real-device testing of login, cloud sync, location, notifications, Quran content and ad consent is still required before production rollout.
+- Qibla currently displays a bearing relative to north; a live device-compass arrow is not yet implemented.\n- The dua and story collections are initial curated content, not an exhaustive library.\n- AI religious Q&A and AI music/video generation are not yet implemented; they require server-side provider integrations and credentials.\n- A web client is not yet present in this repository.\n- Real-device testing of login, cloud sync, location, notifications, Quran content, Qibla, dua favorites and ad consent is still required before production rollout.
 
 ## Google Play submission checklist
 - [ ] Confirm the upload key in Play Console matches the keystore used by GitHub Actions.
