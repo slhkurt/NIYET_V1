@@ -153,7 +153,7 @@ jobs:
           echo "Generated Kotlin package declarations:"
           grep -h '^package ' android/app/src/main/java/com/niyet/mobile/MainActivity.kt android/app/src/main/java/com/niyet/mobile/MainApplication.kt
           echo "Generated Android namespace:"
-          grep -n 'namespace\\|buildConfig\\|signingConfig' android/app/build.gradle
+          grep -nE 'namespace|buildConfig|signingConfig' android/app/build.gradle
         working-directory: mobile/v0.36-complete-suite
       - name: Build release AAB
         env:
