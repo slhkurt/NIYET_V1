@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {styles} from './src/theme';
 import mobileAds,{AdsConsent,BannerAd,BannerAdSize,RewardedAd,RewardedAdEventType,AdEventType} from 'react-native-google-mobile-ads';
 import {admobConfig,getBannerAdUnitId,getRewardedAdUnitId,shouldServeAds} from './src/admobConfig';
 import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,ActivityIndicator,Alert,Linking} from 'react-native';
@@ -11,7 +12,6 @@ import {getPrayerTimes,schedulePrayerReminders,cancelPrayerReminders} from './sr
 import {initPlanner,tasks,addTask,toggleTask,removeTask} from './src/planner';
 initDb();initPlanner();
 const tabs=[['home','⌂  Özet'],['prayer','◷  Namaz'],['quran','۞  Kur’an'],['dhikr','✦  Zikir'],['planner','▦  Plan'],['account','◎  Hesap'],['monetization','♡  Destek']];
-import {styles} from './src/theme';
 function localDateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function monthShift(value,delta){const [y,m]=value.split('-').map(Number);const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function calendarCells(month){const [y,m]=month.split('-').map(Number);const first=new Date(y,m-1,1);const offset=(first.getDay()+6)%7;const days=new Date(y,m,0).getDate();return [...Array(offset).fill(null),...Array.from({length:days},(_,i)=>i+1)];}
