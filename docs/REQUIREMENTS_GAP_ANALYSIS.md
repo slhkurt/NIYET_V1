@@ -4,7 +4,7 @@ Bu belge, ilk ürün talebindeki Web + Mobil ve Supabase kararları ile 2026-11-
 
 ## İlk talepte istenen ürün
 
-- Web ve Android/iOS mobil deneyimi (both).
+- Web PWA ve Android/iOS mobil deneyimi (both).
 - Sade, huzurlu, tutarlı, modern ve profesyonel arayüz.
 - Namaz vakitleri, kıble, Kur’an-ı Kerim, özel dualar, zikirmatik, dini hikâyeler.
 - Yapay zekâ destekli dini soru-cevap.
@@ -27,7 +27,7 @@ Bu belge, ilk ürün talebindeki Web + Mobil ve Supabase kararları ile 2026-11-
 | AI dini soru-cevap | Eksik | Sohbet ekranı ve güvenli sunucu tarafı model bağlantısı yok |
 | AI şarkı ve klip stüdyosu | Eksik | Üretim akışı, sağlayıcı bağlantısı, dosya saklama ve dışa aktarma yok |
 | Supabase auth / eşitleme | Kısmen mevcut | E-posta auth, kullanıcı bazlı tablo eşitleme; çoklu cihaz alan bazlı çakışma çözümü yok |
-| Web uygulaması | Eksik | Depoda web uygulaması / web build bulunmuyor |
+| Web uygulaması | PWA mevcut, kapsam kısmi | `docs/pages/app` altında HTML/CSS/JS, manifest ve service worker var; namaz, Kur’an, zikir, plan, dua, hikâye, kıble ve hesap/senkronizasyon ekranları mevcut. AI asistan ve Stüdyo yalnızca bilgilendirme ekranı; gerçek üretim yok. Web-mobil özellik eşitliği ve canlı yayın doğrulaması ayrıca yapılmalı |
 | UI sistemi / gezinme | İyileştirildi, eksikler var | Ortak tema, kart/buton stilleri, dokunma geri bildirimi ve 5 ana sekme eklendi; erişilebilirlik ve uçtan uca ekran testleri hâlâ gerekli |
 
 ## Bu dalda yapılan ilk düzeltmeler
@@ -49,10 +49,10 @@ Bu belge, ilk ürün talebindeki Web + Mobil ve Supabase kararları ile 2026-11-
 3. Dini hikâyeler koleksiyonunun genişletilmesi ve editoryal kaynak denetimi.
 4. AI dini asistan için Supabase Edge Function, sunucu tarafı sağlayıcı anahtarı, kaynak gösterimi, güvenlik sınırları ve hata/limit yönetimi.
 5. NİYET Stüdyo için gerçek üretim sağlayıcısı, iş kuyruğu, kullanıcı kredisi/limitleri, Storage, durum takibi ve dışa aktarma. API sağlayıcı hesabı/anahtarı olmadan üretim tamamlanmış sayılamaz.
-6. Web uygulaması ve mobil ile ortak tasarım/işlev eşitliği.
+6. Mevcut Web PWA ile Android/iOS mobil arasında tasarım/işlev eşitliğinin tamamlanması ve web dağıtımının doğrulanması.
 7. Ekran, erişilebilirlik, çevrimdışı kullanım ve uçtan uca testler.
 8. İki cihazda auth/senkronizasyon ve veri çakışması testleri.
 
 ## Yayın kararı
 
-Bu sürüm ilk kapsamın tamamı değildir. Dahili test yalnızca teknik ön kontrol içindir; web, canlı pusulalı kıble, genişletilmiş içerik kütüphaneleri, AI asistan ve NİYET Stüdyo tamamlanmadan uygulama “tamamlandı” veya üretime hazır olarak tanımlanmamalıdır.
+Bu sürüm ilk kapsamın tamamı değildir. Dahili test yalnızca teknik ön kontrol içindir; canlı pusulalı kıble, genişletilmiş içerik kütüphaneleri, AI asistan ve NİYET Stüdyo tamamlanmadan uygulama “tamamlandı” veya üretime hazır olarak tanımlanmamalıdır.
