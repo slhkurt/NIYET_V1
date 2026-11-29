@@ -7,7 +7,7 @@ export function calculateQiblaBearing(latitude, longitude) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     throw new Error('Geçerli koordinatlar alınamadı.');
   }
-  const phi1 = toRadians(lat), phi2 = toRadians(KAABA.latitude);
+  if (Math.abs(lat - KAABA.latitude) < 1e-6 && Math.abs(lon - KAABA.longitude) < 1e-6) return 0;\n  const phi1 = toRadians(lat), phi2 = toRadians(KAABA.latitude);
   const deltaLambda = toRadians(KAABA.longitude - lon);
   const y = Math.sin(deltaLambda);
   const x = Math.cos(phi1) * Math.tan(phi2) - Math.sin(phi1) * Math.cos(deltaLambda);
