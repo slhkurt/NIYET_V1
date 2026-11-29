@@ -175,3 +175,19 @@ body.dark .prayer-row button { min-height:40px; }
   html { scroll-behavior: auto; }
   *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* NİYET reference-aligned light navigation and shared screen rhythm */
+@media(max-width:680px){
+  .mobile-nav{background:rgba(255,255,255,.97);border-top:1px solid #e5eae2;box-shadow:0 -8px 26px rgba(23,60,43,.08);backdrop-filter:blur(18px)}
+  .mobile-nav button{color:#7c887d}
+  .mobile-nav button span{color:#8a988c}
+  .mobile-nav button.active{background:#f0f5ef;color:#173c2b}
+  .mobile-nav button.active span{color:#1d4b37}
+  .mobile-nav button small{font-weight:700}
+}
+.page-head{margin-bottom:22px}
+.card{border-radius:22px;border-color:#e5eae2;box-shadow:0 8px 26px rgba(23,60,43,.045)}
+.btn-primary{border-radius:16px;min-height:50px}
+.btn-soft,.btn-ghost{border-radius:15px;min-height:46px}
+.list-item{border-radius:17px}
+body.dark .mobile-nav{background:rgba(23,37,28,.97);border-top-color:#314438}
