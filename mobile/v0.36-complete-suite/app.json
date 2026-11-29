@@ -2,12 +2,12 @@
   "expo": {
     "name": "NİYET",
     "slug": "niyet",
-    "version": "0.44.0",
+    "version": "0.45.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.niyet.mobile",
-      "versionCode": 44
+      "versionCode": 45
     },
     "plugins": [
       "expo-system-ui",
@@ -33,13 +33,7 @@
           "delayAppMeasurementInit": true
         }
       ],
-      [
-        "expo-audio",
-        {
-          "microphonePermission": "NİYET içinde kendi ses profilini oluşturmak için mikrofon izni gerekir.",
-          "recordAudioAndroid": true
-        }
-      ]
+      "expo-audio"
     ],
     "scheme": "niyet"
   }
