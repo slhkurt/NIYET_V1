@@ -124,6 +124,20 @@ jobs:
           print('Configured Android namespace, BuildConfig, and release signing')
           PY
         working-directory: mobile/v0.36-complete-suite
+      - name: Enforce Android namespace and BuildConfig generation
+        run: |
+          cat >> android/app/build.gradle <<'GRADLE'
+          
+          // NİYET release: ensure Android resources and BuildConfig are generated.
+          android {
+              namespace "com.niyet.mobile"
+              buildFeatures {
+                  buildConfig true
+              }
+          }
+          GRADLE
+          grep -nE 'namespace|buildConfig' android/app/build.gradle
+        working-directory: mobile/v0.36-complete-suite
       - name: Build release AAB
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
