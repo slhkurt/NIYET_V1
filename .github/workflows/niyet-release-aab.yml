@@ -20,10 +20,10 @@ jobs:
           java-version: 17
       - name: Check release signing secrets
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_B64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           test -n "$KEYSTORE_B64" || (echo "::error::Set ANDROID_KEYSTORE_BASE64 repository secret"; exit 1)
           test -n "$KEYSTORE_PASSWORD" || (echo "::error::Set ANDROID_KEYSTORE_PASSWORD repository secret"; exit 1)
@@ -33,132 +33,138 @@ jobs:
         run: npm install --no-audit --no-fund
         working-directory: mobile/v0.36-complete-suite
       - name: Generate Android project
-        run: npx expo prebuild --platform android --no-install --non-interactive
+        run: CI=1 npx expo prebuild --platform android --no-install
         working-directory: mobile/v0.36-complete-suite
-      - name: Prepare keystore and signing configuration
+      - name: Configure Android namespace and release signing
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_B64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           echo "$KEYSTORE_B64" | base64 --decode > android/app/niyet-release.keystore
           python3 - <<'PY'
           from pathlib import Path
           import re
 
-          p = Path('android/app/build.gradle')
-          s = p.read_text()
-          nl = chr(10)
+          app = Path("android/app")
+          kotlin_root = app / "src/main/java"
+          main_activity = list(kotlin_root.rglob("MainActivity.kt"))
+          main_application = list(kotlin_root.rglob("MainApplication.kt"))
+          if len(main_activity) != 1 or len(main_application) != 1:
+              raise SystemExit("Expected one MainActivity.kt and one MainApplication.kt")
 
-          def block_end(source, open_brace):
+          def kotlin_package(path):
+              for line in path.read_text().splitlines():
+                  match = re.match(r"^\s*package\s+([A-Za-z_][\w.]*)\s*$", line)
+                  if match:
+                      return match.group(1)
+              raise SystemExit(f"Kotlin package declaration missing: {path}")
+
+          activity_package = kotlin_package(main_activity[0])
+          application_package = kotlin_package(main_application[0])
+          if activity_package != application_package:
+              raise SystemExit(f"Kotlin package mismatch: {activity_package} vs {application_package}")
+          namespace = activity_package
+          print(f"Using Kotlin package and Android namespace: {namespace}")
+
+          gradle = app / "build.gradle"
+          source = gradle.read_text()
+          newline = chr(10)
+
+          def find_block_end(text, opening_brace):
               depth = 0
-              for i in range(open_brace, len(source)):
-                  if source[i] == '{':
+              for index in range(opening_brace, len(text)):
+                  if text[index] == "{":
                       depth += 1
-                  elif source[i] == '}':
+                  elif text[index] == "}":
                       depth -= 1
                       if depth == 0:
-                          return i
-              raise SystemExit('Unclosed Gradle block')
+                          return index
+              raise SystemExit("Unclosed Gradle block")
 
-          # Ensure Android namespace and BuildConfig generation.
-          android_match = re.search(r'\bandroid\s*\{', s)
+          android_match = re.search(r"\bandroid\s*\{", source)
           if not android_match:
-              raise SystemExit('android block not found')
-          android_open = s.find('{', android_match.start(), android_match.end())
-          android_close = block_end(s, android_open)
-          android_body = s[android_open + 1:android_close]
+              raise SystemExit("android block not found")
+          android_open = source.find("{", android_match.start(), android_match.end())
+          android_close = find_block_end(source, android_open)
+          android_body = source[android_open + 1:android_close]
 
-          if not re.search(r'\bnamespace\s+["\']com\.niyet\.mobile["\']', android_body):
-              s = s[:android_open + 1] + nl + '    namespace "com.niyet.mobile"' + s[android_open + 1:]
-              android_match = re.search(r'\bandroid\s*\{', s)
-              android_open = s.find('{', android_match.start(), android_match.end())
-              android_close = block_end(s, android_open)
-              android_body = s[android_open + 1:android_close]
-
-          features_match = re.search(r'\bbuildFeatures\s*\{', android_body)
-          if features_match:
-              features_open = android_open + 1 + android_body.find('{', features_match.start(), features_match.end())
-              features_close = block_end(s, features_open)
-              features_body = s[features_open + 1:features_close]
-              if not re.search(r'\bbuildConfig\s+true\b', features_body):
-                  s = s[:features_open + 1] + nl + '        buildConfig true' + s[features_open + 1:]
+          namespace_pattern = r'(?m)^(\s*)namespace\s+["\'][^"\']+["\']\s*$'
+          namespace_match = re.search(namespace_pattern, android_body)
+          if namespace_match:
+              absolute_start = android_open + 1 + namespace_match.start()
+              absolute_end = android_open + 1 + namespace_match.end()
+              indent = namespace_match.group(1)
+              source = source[:absolute_start] + indent + f'namespace "{namespace}"' + source[absolute_end:]
           else:
-              s = s[:android_close] + nl + '    buildFeatures {' + nl + '        buildConfig true' + nl + '    }' + s[android_close:]
+              source = source[:android_open + 1] + newline + f'    namespace "{namespace}"' + source[android_open + 1:]
 
-          # Ensure a release signing config exists, even when Expo generated only debug.
-          signing_match = re.search(r'\bsigningConfigs\s*\{', s)
+          android_match = re.search(r"\bandroid\s*\{", source)
+          android_open = source.find("{", android_match.start(), android_match.end())
+          android_close = find_block_end(source, android_open)
+          android_body = source[android_open + 1:android_close]
+          features_match = re.search(r"\bbuildFeatures\s*\{", android_body)
+          if features_match:
+              features_open = android_open + 1 + android_body.find("{", features_match.start(), features_match.end())
+              features_close = find_block_end(source, features_open)
+              features_body = source[features_open + 1:features_close]
+              if not re.search(r"\bbuildConfig\s+true\b", features_body):
+                  source = source[:features_open + 1] + newline + "        buildConfig true" + source[features_open + 1:]
+          else:
+              source = source[:android_close] + newline + "    buildFeatures {" + newline + "        buildConfig true" + newline + "    }" + source[android_close:]
+
+          signing_match = re.search(r"\bsigningConfigs\s*\{", source)
           if not signing_match:
-              raise SystemExit('signingConfigs block not found')
-          signing_open = s.find('{', signing_match.start(), signing_match.end())
-          signing_close = block_end(s, signing_open)
-          signing_body = s[signing_open + 1:signing_close]
-          if not re.search(r'\brelease\s*\{', signing_body):
+              raise SystemExit("signingConfigs block not found")
+          signing_open = source.find("{", signing_match.start(), signing_match.end())
+          signing_close = find_block_end(source, signing_open)
+          signing_body = source[signing_open + 1:signing_close]
+          if not re.search(r"\brelease\s*\{", signing_body):
               release_config = (
-                  nl + '        release {' + nl
-                  + '            storeFile file("niyet-release.keystore")' + nl
-                  + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl
-                  + '            keyAlias System.getenv("KEY_ALIAS")' + nl
-                  + '            keyPassword System.getenv("KEY_PASSWORD")' + nl
-                  + '        }' + nl + '    '
+                  newline + "        release {" + newline
+                  + '            storeFile file("niyet-release.keystore")' + newline
+                  + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + newline
+                  + '            keyAlias System.getenv("KEY_ALIAS")' + newline
+                  + '            keyPassword System.getenv("KEY_PASSWORD")' + newline
+                  + "        }" + newline + "    "
               )
-              s = s[:signing_close] + release_config + s[signing_close:]
+              source = source[:signing_close] + release_config + source[signing_close:]
 
-          build_types = re.search(r'\bbuildTypes\s*\{', s)
+          build_types = re.search(r"\bbuildTypes\s*\{", source)
           if not build_types:
-              raise SystemExit('buildTypes block not found')
-          release_match = re.search(r'\brelease\s*\{', s[build_types.end():])
+              raise SystemExit("buildTypes block not found")
+          release_match = re.search(r"\brelease\s*\{", source[build_types.end():])
           if not release_match:
-              raise SystemExit('release buildType block not found')
-          release_open = s.find('{', build_types.end() + release_match.start(),
-                                build_types.end() + release_match.end())
-          release_close = block_end(s, release_open)
-          release_body = s[release_open + 1:release_close]
-          if not re.search(r'\bsigningConfig\s+signingConfigs\.release\b', release_body):
-              s = (s[:release_open + 1] + nl
-                   + '            signingConfig signingConfigs.release'
-                   + s[release_open + 1:])
+              raise SystemExit("release buildType block not found")
+          release_open = source.find("{", build_types.end() + release_match.start(), build_types.end() + release_match.end())
+          release_close = find_block_end(source, release_open)
+          release_body = source[release_open + 1:release_close]
+          if not re.search(r"\bsigningConfig\s+signingConfigs\.release\b", release_body):
+              source = source[:release_open + 1] + newline + "            signingConfig signingConfigs.release" + source[release_open + 1:]
 
-          p.write_text(s)
-          print('Configured Android namespace, BuildConfig, and release signing')
+          gradle.write_text(source)
+          print("Android Gradle configuration updated successfully.")
+          print("Kotlin package:", activity_package)
+          print("Namespace:", namespace)
+          print("BuildConfig generation: enabled")
           PY
-        working-directory: mobile/v0.36-complete-suite
-      - name: Add explicit Android generated-class imports
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          root = Path('android/app/src/main/java')
-          files = list(root.rglob('MainActivity.kt')) + list(root.rglob('MainApplication.kt'))
-          if len(files) != 2:
-              raise SystemExit(f'Expected exactly 2 Kotlin entry files; found {len(files)}')
-          for path in files:
-              lines = path.read_text().splitlines()
-              package_index = next((i for i, line in enumerate(lines) if line.strip().startswith('package ')), None)
-              if package_index is None:
-                  lines.insert(0, 'package com.niyet.mobile')
-                  package_index = 0
-              imports = ['import com.niyet.mobile.R', 'import com.niyet.mobile.BuildConfig']
-              for item in reversed(imports):
-                  if item not in lines:
-                      lines.insert(package_index + 1, item)
-              path.write_text('\\n'.join(lines) + '\\n')
-              print(f'Updated {path}:')
-              print('\\n'.join(lines[:12]))
-          PY
-          echo 'Confirm generated Android classes:'
-          find android/app/build -type f \\( -name 'R.java' -o -name 'BuildConfig.java' \\) | sort | head -40
+          echo "Generated Kotlin package declarations:"
+          grep -h '^package ' android/app/src/main/java/com/niyet/mobile/MainActivity.kt android/app/src/main/java/com/niyet/mobile/MainApplication.kt
+          echo "Generated Android namespace:"
+          grep -n 'namespace\\|buildConfig\\|signingConfig' android/app/build.gradle
         working-directory: mobile/v0.36-complete-suite
       - name: Build release AAB
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease
+          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease --stacktrace
         working-directory: mobile/v0.36-complete-suite/android
       - uses: actions/upload-artifact@v4
         with:
           name: niyet-release-aab
           path: mobile/v0.36-complete-suite/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
           retention-days: 14
