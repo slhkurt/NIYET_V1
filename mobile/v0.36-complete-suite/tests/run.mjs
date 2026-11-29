@@ -11,6 +11,8 @@ const webApp=readFileSync(new URL('../../../docs/pages/app/app.js',import.meta.u
 const aiFunction=readFileSync(new URL('../../../supabase/functions/niyet-assistant/index.ts',import.meta.url),'utf8');
 assert.equal((mobileApp.match(/<Pressable\b/g)||[]).length,(mobileApp.match(/\bonPress\s*=/g)||[]).length,'Every mobile Pressable must have an onPress handler');
 for(const screen of ["case 'prayer':","case 'quran':","case 'dhikr':","case 'dua':","case 'stories':","case 'qibla':","case 'assistant':"])assert.ok(mobileApp.includes(screen),'Missing mobile screen: '+screen);
+assert.ok(mobileApp.includes("case 'planner':"),'Missing mobile planner screen');assert.ok(mobileApp.includes("case 'monetization':"),'Missing mobile support screen');assert.equal((mobileApp.match(/function askNiyetAssistant/g)||[]).length,1,'AI question handler must have one implementation');assert.ok(mobileApp.includes("setPref('niyet_daily_intention'"),'Daily intention must be saved locally');
+const database=readFileSync(new URL('../src/database.js',import.meta.url),'utf8');assert.ok(database.includes("dailyIntention:getPref('niyet_daily_intention',null)"),'Daily intention must sync to cloud');assert.ok(!database.includes('studioDrafts'),'Retired studio data must not be synchronized');
 for(const [name,source] of [['mobile',mobileApp],['web',webApp]])assert.doesNotMatch(source,/suno|google flow|storyboard|song generation|clip generation|music studio|video studio/i,name+' must not contain the removed music/video studio');
 assert.ok(aiFunction.includes('["question","suggest_zikr"]'),'AI backend must only expose devotional Q&A and dhikr suggestions');
 console.log('NİYET logic, prayer time, AdMob policy, Qibla, navigation, interactions and devotional-only scope tests PASS');
