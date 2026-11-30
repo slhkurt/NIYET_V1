@@ -44,5 +44,6 @@ Supabase Dashboard → Edge Functions → Secrets bölümüne GEMINI_API_KEY ekl
 - GitHub: https://github.com/slhkurt/NIYET_V1
 - Actions: https://github.com/slhkurt/NIYET_V1/actions
 - Supabase: https://supabase.com/dashboard/project/cjtnmaeogjfnwyhwjprg
-- Gizlilik: https://slhkurt.github.io/NIYET_V1/privacy-policy.html
+- Gizlilik Politikası: https://slhkurt.github.io/NIYET_V1/privacy-policy.html
+- Hesap Silme Talebi: https://slhkurt.github.io/NIYET_V1/account-deletion.html
 - Destek: https://slhkurt.github.io/NIYET_V1/support.html
