@@ -2,12 +2,15 @@
   "expo": {
     "name": "NİYET",
     "slug": "niyet",
-    "version": "0.46.0",
+    "version": "0.47.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.niyet.mobile",
-      "versionCode": 46
+      "versionCode": 47,
+      "blockedPermissions": [
+        "android.permission.ACTIVITY_RECOGNITION"
+      ]
     },
     "plugins": [
       "expo-system-ui",
