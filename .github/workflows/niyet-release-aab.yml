@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - "fix/niyet-android-launcher-icon"
     tags:
       - "niyet-v*"
 
@@ -41,9 +42,9 @@ jobs:
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
           const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           if (app.version !== pkg.version) throw new Error('app.json and package.json versions differ');
-          if (app.version !== '0.47.0') throw new Error('Unexpected app version: ' + app.version);
+          if (app.version !== '0.48.0') throw new Error('Unexpected app version: ' + app.version);
           if (app.android?.package !== 'com.niyet.mobile') throw new Error('Unexpected Android application ID');
-          if (!Number.isInteger(app.android?.versionCode) || app.android.versionCode < 1) throw new Error('Android versionCode is missing or invalid');
+          if (app.android?.versionCode !== 48) throw new Error('Unexpected Android versionCode: ' + app.android?.versionCode);
           console.log(JSON.stringify({ version: app.version, versionCode: app.android.versionCode, applicationId: app.android.package }, null, 2));
           NODE
 
@@ -60,16 +61,44 @@ jobs:
           test -n "$KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS repository secret"; exit 1; }
           test -n "$KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD repository secret"; exit 1; }
 
-      - name: Install dependencies and run project checks
+      - name: Install dependencies, generate icons, and run project checks
         working-directory: mobile/v0.36-complete-suite
         run: |
           npm install --no-audit --no-fund
+          npm run icons:generate
           npm test
           npx expo install --check
+          node -e "const app=require('./app.json').expo; const resolve=require('./app.config.js'); const c=resolve({config:app}); if(c.icon!=='./assets/niyet-icon.png') throw new Error('Launcher icon config missing'); if(c.android?.adaptiveIcon?.foregroundImage!=='./assets/niyet-icon-foreground.png') throw new Error('Adaptive icon config missing'); console.log('Launcher and adaptive icon configuration verified.')"
+          node -e "const fs=require('fs'); for (const p of ['assets/niyet-icon.png','assets/niyet-icon-foreground.png']) { const b=fs.readFileSync(p); if(b.readUInt32BE(0)!==0x89504e47 || b.readUInt32BE(16)!==512 || b.readUInt32BE(20)!==512) throw new Error('Invalid 512x512 PNG: '+p); } console.log('Both launcher PNG assets validated.')"
+
+      - name: Confirm Expo config is synchronous
+        working-directory: mobile/v0.36-complete-suite
+        run: |
+          node -e "const config=require('./app.config.js'); if (config.constructor.name === 'AsyncFunction') throw new Error('Expo app.config.js must be synchronous'); const result=config({config:require('./app.json').expo}); if (!result || typeof result.then === 'function') throw new Error('Expo app.config.js returned a Promise'); console.log('Expo dynamic config is synchronous and valid.')"
 
       - name: Generate Android project
         working-directory: mobile/v0.36-complete-suite
         run: CI=1 npx expo prebuild --platform android --no-install --non-interactive
+
+      - name: Remove unnecessary Foojay toolchain resolver
+        working-directory: mobile/v0.36-complete-suite
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/settings.gradle")
+          if not path.is_file():
+              raise SystemExit("Generated Android settings.gradle is missing")
+          lines = path.read_text().splitlines(keepends=True)
+          updated = [line for line in lines if "org.gradle.toolchains.foojay-resolver-convention" not in line]
+          removed = len(lines) - len(updated)
+          if removed > 1:
+              raise SystemExit(f"Unexpected duplicate Foojay plugin declarations: {removed}")
+          path.write_text("".join(updated))
+          print("Removed Foojay resolver declaration; CI already installs and pins Java 17." if removed else "No Foojay resolver declaration found; no change required.")
+          if "org.gradle.toolchains.foojay-resolver-convention" in path.read_text():
+              raise SystemExit("Foojay resolver declaration remains in settings.gradle")
+          PY
 
       - name: Decode and validate upload keystore
         working-directory: mobile/v0.36-complete-suite
@@ -86,7 +115,7 @@ jobs:
             echo "::error::The supplied keystore is an Android debug keystore, not a Play upload keystore."
             exit 1
           fi
-          echo "Upload keystore and alias validated. Certificate details:"
+          echo "Upload keystore and alias validated."
           grep -E 'Owner:|Issuer:|SHA256:' "$RUNNER_TEMP/upload-certificate.txt" || true
 
       - name: Configure Android namespace and release signing
@@ -119,11 +148,7 @@ jobs:
           application_package = kotlin_package(main_application[0])
           if activity_package != application_package:
               raise SystemExit(f"Kotlin package mismatch: {activity_package} vs {application_package}")
-          # Android's Kotlin namespace may intentionally differ from the
-          # Play Store application ID. Keep the generated source package as
-          # the Gradle namespace; validate applicationId separately below.
           namespace = activity_package
-
           gradle = app / "build.gradle"
           source = gradle.read_text()
           newline = chr(10)
@@ -145,7 +170,6 @@ jobs:
           android_open = source.find("{", android_match.start(), android_match.end())
           android_close = find_block_end(source, android_open)
           android_body = source[android_open + 1:android_close]
-
           namespace_pattern = r"""(?m)^(\s*)namespace\s+["'][^"']+["']\s*$"""
           namespace_match = re.search(namespace_pattern, android_body)
           if namespace_match:
@@ -177,14 +201,7 @@ jobs:
           signing_close = find_block_end(source, signing_open)
           signing_body = source[signing_open + 1:signing_close]
           if not re.search(r"\brelease\s*\{", signing_body):
-              release_config = (
-                  newline + "        release {" + newline
-                  + '            storeFile file("niyet-release.keystore")' + newline
-                  + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + newline
-                  + '            keyAlias System.getenv("KEY_ALIAS")' + newline
-                  + '            keyPassword System.getenv("KEY_PASSWORD")' + newline
-                  + "        }" + newline + "    "
-              )
+              release_config = newline + "        release {" + newline + '            storeFile file("niyet-release.keystore")' + newline + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + newline + '            keyAlias System.getenv("KEY_ALIAS")' + newline + '            keyPassword System.getenv("KEY_PASSWORD")' + newline + "        }" + newline + "    "
               source = source[:signing_close] + release_config + source[signing_close:]
 
           build_types = re.search(r"\bbuildTypes\s*\{", source)
@@ -198,7 +215,6 @@ jobs:
           release_body = source[release_open + 1:release_close]
           if not re.search(r"\bsigningConfig\s+signingConfigs\.release\b", release_body):
               source = source[:release_open + 1] + newline + "            signingConfig signingConfigs.release" + source[release_open + 1:]
-
           gradle.write_text(source)
           print("Android Gradle namespace and release signing configuration are ready.")
           PY
@@ -214,11 +230,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-
           path = Path("android/app/build.gradle")
           text = path.read_text()
           nl = chr(10)
-
           def block_span(source, pattern):
               match = re.search(pattern, source)
               if not match:
@@ -226,40 +240,17 @@ jobs:
               opening = source.find("{", match.start(), match.end())
               depth = 0
               for i in range(opening, len(source)):
-                  if source[i] == "{":
-                      depth += 1
+                  if source[i] == "{": depth += 1
                   elif source[i] == "}":
                       depth -= 1
-                      if depth == 0:
-                          return opening, i
+                      if depth == 0: return opening, i
               raise SystemExit("Unbalanced Gradle braces")
-
-          # Replace the entire release signing config, even if Expo generated
-          # one already. This prevents stale/debug keystore values surviving.
           start, end = block_span(text, r"\bsigningConfigs\s*\{")
-          signing_body = (
-              nl + "        debug {"
-              + nl + "            storeFile file('debug.keystore')"
-              + nl + "            storePassword 'android'"
-              + nl + "            keyAlias 'androiddebugkey'"
-              + nl + "            keyPassword 'android'"
-              + nl + "        }"
-              + nl + "        release {"
-              + nl + "            storeFile file('niyet-release.keystore')"
-              + nl + '            storePassword System.getenv("KEYSTORE_PASSWORD")'
-              + nl + '            keyAlias System.getenv("KEY_ALIAS")'
-              + nl + '            keyPassword System.getenv("KEY_PASSWORD")'
-              + nl + "        }"
-              + nl + "    "
-          )
+          signing_body = nl + "        debug {" + nl + "            storeFile file('debug.keystore')" + nl + "            storePassword 'android'" + nl + "            keyAlias 'androiddebugkey'" + nl + "            keyPassword 'android'" + nl + "        }" + nl + "        release {" + nl + "            storeFile file('niyet-release.keystore')" + nl + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl + '            keyAlias System.getenv("KEY_ALIAS")' + nl + '            keyPassword System.getenv("KEY_PASSWORD")' + nl + "        }" + nl + "    "
           text = text[:start + 1] + signing_body + text[end:]
-
-          # Explicitly remove any previous signingConfig assignment from the
-          # release build type and set the validated release config exactly once.
           start, end = block_span(text, r"\bbuildTypes\s*\{")
           release_match = re.search(r"\brelease\s*\{", text[start + 1:end])
-          if not release_match:
-              raise SystemExit("release buildType block missing")
+          if not release_match: raise SystemExit("release buildType block missing")
           rel_open = start + 1 + text[start + 1:end].find("{", release_match.start(), release_match.end())
           depth = 0
           rel_end = None
@@ -267,19 +258,13 @@ jobs:
               if text[i] == "{": depth += 1
               elif text[i] == "}":
                   depth -= 1
-                  if depth == 0:
-                      rel_end = i
-                      break
-          if rel_end is None:
-              raise SystemExit("Unbalanced release buildType block")
+                  if depth == 0: rel_end = i; break
+          if rel_end is None: raise SystemExit("Unbalanced release buildType block")
           body = text[rel_open + 1:rel_end]
           body = re.sub(r"(?m)^\s*signingConfig\s+signingConfigs\.\w+\s*\n?", "", body)
           body = nl + "            signingConfig signingConfigs.release" + body
           text = text[:rel_open + 1] + body + text[rel_end:]
           path.write_text(text)
-
-          # Fail before Gradle if the generated configuration does not contain
-          # the intended keystore and exactly one release signing assignment.
           check = path.read_text()
           if 'storeFile file("niyet-release.keystore")' not in check and "storeFile file('niyet-release.keystore')" not in check:
               raise SystemExit("Release keystore path was not configured")
@@ -313,7 +298,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: niyet-release-aab-v0.47.0
+          name: niyet-release-aab-v0.48.0
           path: mobile/v0.36-complete-suite/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
