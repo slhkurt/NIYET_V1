@@ -1,6 +1,6 @@
 {
   "name": "niyet-mobile",
-  "version": "0.47.0",
+  "version": "0.48.0",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -23,6 +23,7 @@
     "expo-speech": "~14.0.8",
     "expo-asset": "~12.0.14",
     "expo-web-browser": "~15.0.11",
-    "expo-system-ui": "~6.0.9"
+    "expo-system-ui": "~6.0.9",
+    "sharp": "^0.34.5"
   }
 }
