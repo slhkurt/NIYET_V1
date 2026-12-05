@@ -71,6 +71,11 @@ jobs:
           node -e "const app=require('./app.json').expo; const resolve=require('./app.config.js'); const c=resolve({config:app}); if(c.icon!=='./assets/niyet-icon.png') throw new Error('Launcher icon config missing'); if(c.android?.adaptiveIcon?.foregroundImage!=='./assets/niyet-icon-foreground.png') throw new Error('Adaptive icon config missing'); console.log('Launcher and adaptive icon configuration verified.')"
           node -e "const fs=require('fs'); for (const p of ['assets/niyet-icon.png','assets/niyet-icon-foreground.png']) { const b=fs.readFileSync(p); if(b.readUInt32BE(0)!==0x89504e47 || b.readUInt32BE(16)!==512 || b.readUInt32BE(20)!==512) throw new Error('Invalid 512x512 PNG: '+p); } console.log('Both launcher PNG assets validated.')"
 
+      - name: Confirm Expo config is synchronous
+        working-directory: mobile/v0.36-complete-suite
+        run: |
+          node -e "const config=require('./app.config.js'); if (config.constructor.name === 'AsyncFunction') throw new Error('Expo app.config.js must be synchronous'); const result=config({config:require('./app.json').expo}); if (!result || typeof result.then === 'function') throw new Error('Expo app.config.js returned a Promise'); console.log('Expo dynamic config is synchronous and valid.')"
+
       - name: Generate Android project
         working-directory: mobile/v0.36-complete-suite
         run: CI=1 npx expo prebuild --platform android --no-install --non-interactive
