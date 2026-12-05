@@ -86,21 +86,16 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
-
           path = Path("android/settings.gradle")
           if not path.is_file():
               raise SystemExit("Generated Android settings.gradle is missing")
-          source = path.read_text()
-          pattern = r"(?m)^\\s*id\\s*\\(?\\s*['\\\"]org\\.gradle\\.toolchains\\.foojay-resolver-convention['\\\"]\\s*\\)?\\s*version\\s*['\\\"]0\\.5\\.0['\\\"]\\s*;?\\s*\\n"
-          updated, count = re.subn(pattern, "", source)
-          if count > 1:
-              raise SystemExit(f"Unexpected duplicate Foojay plugin declarations: {count}")
-          if count == 1:
-              path.write_text(updated)
-              print("Removed Foojay resolver: CI already installs and pins Java 17.")
-          else:
-              print("No Foojay resolver declaration found; no change required.")
+          lines = path.read_text().splitlines(keepends=True)
+          updated = [line for line in lines if "org.gradle.toolchains.foojay-resolver-convention" not in line]
+          removed = len(lines) - len(updated)
+          if removed > 1:
+              raise SystemExit(f"Unexpected duplicate Foojay plugin declarations: {removed}")
+          path.write_text("".join(updated))
+          print("Removed Foojay resolver declaration; CI already installs and pins Java 17." if removed else "No Foojay resolver declaration found; no change required.")
           if "org.gradle.toolchains.foojay-resolver-convention" in path.read_text():
               raise SystemExit("Foojay resolver declaration remains in settings.gradle")
           PY
