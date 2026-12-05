@@ -61,14 +61,16 @@ jobs:
           test -n "$KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS repository secret"; exit 1; }
           test -n "$KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD repository secret"; exit 1; }
 
-      - name: Install dependencies and run project checks
+      - name: Install dependencies, generate icons, and run project checks
         working-directory: mobile/v0.36-complete-suite
         run: |
           npm install --no-audit --no-fund
+          npm run icons:generate
           npm test
           npx expo install --check
           npx expo config --type public > "$RUNNER_TEMP/niyet-expo-config.json"
           node -e "const c=require(process.argv[1]); if(c.icon!=='./assets/niyet-icon.png') throw new Error('Launcher icon config missing'); if(c.android?.adaptiveIcon?.foregroundImage!=='./assets/niyet-icon-foreground.png') throw new Error('Adaptive icon config missing'); console.log('Launcher and adaptive icon configuration verified.')" "$RUNNER_TEMP/niyet-expo-config.json"
+          node -e "const fs=require('fs'); for (const p of ['assets/niyet-icon.png','assets/niyet-icon-foreground.png']) { const b=fs.readFileSync(p); if(b.readUInt32BE(0)!==0x89504e47 || b.readUInt32BE(16)!==512 || b.readUInt32BE(20)!==512) throw new Error('Invalid 512x512 PNG: '+p); } console.log('Both launcher PNG assets validated.')"
 
       - name: Generate Android project
         working-directory: mobile/v0.36-complete-suite
@@ -89,7 +91,7 @@ jobs:
             echo "::error::The supplied keystore is an Android debug keystore, not a Play upload keystore."
             exit 1
           fi
-          echo "Upload keystore and alias validated. Certificate details:"
+          echo "Upload keystore and alias validated."
           grep -E 'Owner:|Issuer:|SHA256:' "$RUNNER_TEMP/upload-certificate.txt" || true
 
       - name: Configure Android namespace and release signing
@@ -123,7 +125,6 @@ jobs:
           if activity_package != application_package:
               raise SystemExit(f"Kotlin package mismatch: {activity_package} vs {application_package}")
           namespace = activity_package
-
           gradle = app / "build.gradle"
           source = gradle.read_text()
           newline = chr(10)
@@ -190,7 +191,6 @@ jobs:
           release_body = source[release_open + 1:release_close]
           if not re.search(r"\bsigningConfig\s+signingConfigs\.release\b", release_body):
               source = source[:release_open + 1] + newline + "            signingConfig signingConfigs.release" + source[release_open + 1:]
-
           gradle.write_text(source)
           print("Android Gradle namespace and release signing configuration are ready.")
           PY
@@ -206,11 +206,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-
           path = Path("android/app/build.gradle")
           text = path.read_text()
           nl = chr(10)
-
           def block_span(source, pattern):
               match = re.search(pattern, source)
               if not match:
@@ -218,22 +216,17 @@ jobs:
               opening = source.find("{", match.start(), match.end())
               depth = 0
               for i in range(opening, len(source)):
-                  if source[i] == "{":
-                      depth += 1
+                  if source[i] == "{": depth += 1
                   elif source[i] == "}":
                       depth -= 1
-                      if depth == 0:
-                          return opening, i
+                      if depth == 0: return opening, i
               raise SystemExit("Unbalanced Gradle braces")
-
           start, end = block_span(text, r"\bsigningConfigs\s*\{")
           signing_body = nl + "        debug {" + nl + "            storeFile file('debug.keystore')" + nl + "            storePassword 'android'" + nl + "            keyAlias 'androiddebugkey'" + nl + "            keyPassword 'android'" + nl + "        }" + nl + "        release {" + nl + "            storeFile file('niyet-release.keystore')" + nl + '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl + '            keyAlias System.getenv("KEY_ALIAS")' + nl + '            keyPassword System.getenv("KEY_PASSWORD")' + nl + "        }" + nl + "    "
           text = text[:start + 1] + signing_body + text[end:]
-
           start, end = block_span(text, r"\bbuildTypes\s*\{")
           release_match = re.search(r"\brelease\s*\{", text[start + 1:end])
-          if not release_match:
-              raise SystemExit("release buildType block missing")
+          if not release_match: raise SystemExit("release buildType block missing")
           rel_open = start + 1 + text[start + 1:end].find("{", release_match.start(), release_match.end())
           depth = 0
           rel_end = None
@@ -241,11 +234,8 @@ jobs:
               if text[i] == "{": depth += 1
               elif text[i] == "}":
                   depth -= 1
-                  if depth == 0:
-                      rel_end = i
-                      break
-          if rel_end is None:
-              raise SystemExit("Unbalanced release buildType block")
+                  if depth == 0: rel_end = i; break
+          if rel_end is None: raise SystemExit("Unbalanced release buildType block")
           body = text[rel_open + 1:rel_end]
           body = re.sub(r"(?m)^\s*signingConfig\s+signingConfigs\.\w+\s*\n?", "", body)
           body = nl + "            signingConfig signingConfigs.release" + body
