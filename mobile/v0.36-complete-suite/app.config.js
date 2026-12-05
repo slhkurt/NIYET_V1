@@ -1,5 +1,3 @@
-const path = require("node:path");
-
 module.exports = ({ config }) => ({
   ...config,
   icon: "./assets/niyet-icon.png",
