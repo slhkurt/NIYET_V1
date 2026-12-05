@@ -3,28 +3,41 @@ const path = require("node:path");
 const sharp = require("sharp");
 
 const assetsDir = path.resolve(__dirname, "../assets");
-
-async function renderIcon(sourceName, targetName) {
-  const sourcePath = path.join(assetsDir, sourceName);
-  const targetPath = path.join(assetsDir, targetName);
-  if (!fs.existsSync(sourcePath)) {
-    throw new Error("Missing NİYET icon source: " + sourcePath);
-  }
-  const input = fs.readFileSync(sourcePath);
-  await sharp(input, { failOn: "error" })
-    .resize(512, 512, { fit: "contain", background: { r: 0, g: 77, b: 64, alpha: 1 } })
-    .png({ compressionLevel: 9, adaptiveFiltering: true })
-    .toFile(targetPath);
-  const metadata = await sharp(targetPath).metadata();
-  if (metadata.format !== "png" || metadata.width !== 512 || metadata.height !== 512) {
-    throw new Error("Generated NİYET icon is not a 512x512 PNG: " + targetPath);
-  }
-  process.stdout.write("Generated " + targetName + " (512x512 PNG)\n");
-}
+const sourceBase64Path = path.join(assetsDir, "niyet-original-logo.webp.b64");
+const iconPath = path.join(assetsDir, "niyet-icon.png");
+const adaptiveForegroundPath = path.join(assetsDir, "niyet-icon-foreground.png");
 
 async function main() {
-  await renderIcon("niyet-icon.svg", "niyet-icon.png");
-  await renderIcon("niyet-icon-foreground.svg", "niyet-icon-foreground.png");
+  if (!fs.existsSync(sourceBase64Path)) {
+    throw new Error("Missing exact supplied NİYET logo source: " + sourceBase64Path);
+  }
+
+  const encoded = fs.readFileSync(sourceBase64Path, "utf8").replace(/\s+/g, "");
+  const source = Buffer.from(encoded, "base64");
+  if (source.length < 16 || source.toString("ascii", 0, 4) !== "RIFF" || source.toString("ascii", 8, 12) !== "WEBP") {
+    throw new Error("The supplied NİYET logo source is not a valid WebP image.");
+  }
+
+  const metadata = await sharp(source, { failOn: "error" }).metadata();
+  if (metadata.width !== 512 || metadata.height !== 512) {
+    throw new Error("The supplied NİYET logo must be exactly 512x512; received " + metadata.width + "x" + metadata.height);
+  }
+
+  const png = await sharp(source, { failOn: "error" })
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toBuffer();
+
+  await sharp(png).png().toFile(iconPath);
+  await sharp(png).png().toFile(adaptiveForegroundPath);
+
+  for (const outputPath of [iconPath, adaptiveForegroundPath]) {
+    const result = await sharp(outputPath).metadata();
+    if (result.format !== "png" || result.width !== 512 || result.height !== 512) {
+      throw new Error("Invalid generated NİYET icon: " + outputPath);
+    }
+  }
+
+  process.stdout.write("Generated exact supplied NİYET logo as both 512x512 PNG launcher assets.\\n");
 }
 
 main().catch((error) => {
