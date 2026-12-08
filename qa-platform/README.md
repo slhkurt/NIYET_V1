@@ -1,57 +1,86 @@
-# App QA Orchestrator
+# Shared Multi-App QA Platform
 
-A shared, app-independent quality automation layer. NİYET is the first registered app, not the platform's scope.
+This repository hosts the shared QA control plane for the user's current apps and future apps. It is deliberately app-independent: app definitions, build adapters, test suites, device profiles, account assignments, schedules and results are data/configuration, not hard-coded to NİYET.
 
-## Shared services
+## Currently registered apps
 
-- `app_registry`: app identity, repository, source path, platform and package metadata.
-- `app_account_pool`: private reusable account inventory. It stores account identifiers/status only, never passwords.
-- `device_profiles`: device inventory independent of any one app.
-- `app_account_assignments`: per-app account/device assignments.
-- `qa_test_suites`: reusable app-specific test suite definitions.
-- `qa_test_schedules`: app-specific cron and timezone metadata.
-- `qa_test_runs` and `qa_test_events`: run history and device-level results.
+| App | Repository | Build adapter | Android application ID |
+|---|---|---|---|
+| NİYET | `slhkurt/NIYET_V1` | Expo / React Native | `com.niyet.mobile` |
+| EŞİK | `slhkurt/ESIK` | Native Android / Gradle | `com.esik.app` |
+| CV Radar | `slhkurt/CVRadar` | Native Android / Gradle | `com.aistudio.cvradar.k7m9xp` |
 
-All control-plane tables are RLS-enabled and restricted to `service_role`. Never place the service-role key in a mobile/web client, commit it, or print it in logs.
+Only these three apps are currently registered. Future apps are added by configuration; unrelated repositories are not scanned or enrolled automatically.
 
-## Registering another app
+## Architecture
 
-1. Add an app record to `qa-platform/registry.json` with a unique slug, repository, app path, platform, suite and package identifier where applicable.
-2. Add the corresponding row to Supabase `app_registry`.
-3. Add or reuse entries in `device_profiles`.
-4. Create `app_account_assignments` only for accounts that are actually provisioned and authorized for that app.
-5. Add a suite in `qa_test_suites` and schedule in `qa_test_schedules`.
-6. Add the shared `SUPABASE_SERVICE_ROLE_KEY` as a GitHub Actions secret in that app repository. Do not add it to app build variables.
-7. Add a small caller workflow in the app repository:
+- `app_registry`: app identity, repository, source path, platform and build metadata.
+- `app_account_pool`: reusable account inventory. It stores identifiers/status only, never passwords.
+- `device_profiles`: shared device catalog independent of any one app.
+- `app_account_assignments`: per-app account/device assignments and external enrollment lifecycle.
+- `qa_test_suites`: app-specific test suite definitions.
+- `qa_test_schedules`: per-app schedule metadata, using `Europe/Istanbul`.
+- `qa_test_runs` and `qa_test_events`: run history and device-level outcomes.
+- `qa_run_dashboard`, `qa_account_readiness`, `qa_enrollment_status`: read-only reporting views.
+
+The control-plane tables are RLS-enabled and restricted to `service_role`. Never put the service-role key in a mobile/web client, commit it, or print it in logs.
+
+## Workflows
+
+- `.github/workflows/app-qa-reusable-v2.yml`: reusable Expo and native Android build/test/report workflow.
+- `.github/workflows/app-qa-orchestrator.yml`: scheduled multi-app orchestration, manual app selection, and registry-change validation.
+- `.github/workflows/niyet-test-manager.yml`: thin NİYET caller; no duplicated build or device matrix logic.
+- `ESIK/.github/workflows/shared-app-qa.yml` and `CVRadar/.github/workflows/shared-app-qa.yml`: app-repository callers for push/PR/manual validation.
+
+The central orchestrator runs on weekdays at 06:30 Türkiye time and can be manually run for all apps or one selected app. Each app's 12 Android profiles run sequentially within that app's device matrix; the three app workflows may run concurrently.
+
+## Adding a future app
+
+1. Add one entry to `qa-platform/registry.json`: unique `slug`, `displayName`, `repository`, `appPath`, `platform`, `buildSystem`, `packageId`, `suite`, `suiteConfig`, `deviceProfiles`, `accountAssignments`, and optional `schedule`.
+2. Use an existing device profile where possible. Account assignments are app-scoped; do not create accounts or claim enrollment until real accounts exist and are authorized.
+3. Add a matrix row to `.github/workflows/app-qa-orchestrator.yml` for scheduled central execution.
+4. Add a small caller workflow in the app repository using `slhkurt/NIYET_V1/.github/workflows/app-qa-reusable-v2.yml@main`, passing the repository, ref, app path, package ID and build adapter.
+5. Add the `SUPABASE_SERVICE_ROLE_KEY` GitHub Actions secret in that app repository if its own push/PR workflow should report to the central database. Without it, build and device smoke tests still run but central reporting is skipped.
+6. Extend the reusable workflow with a new build adapter only when a future app uses a new technology. The registry schema already separates app metadata from the build system.
+
+Example reusable-workflow caller:
 
 ```yaml
-name: Shared App QA
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
 jobs:
-  android-qa:
-    uses: slhkurt/NIYET_V1/.github/workflows/app-qa-reusable.yml@main
+  qa:
+    uses: slhkurt/NIYET_V1/.github/workflows/app-qa-reusable-v2.yml@main
     with:
-      app_slug: your-app-slug
-      app_path: mobile
+      repository_full_name: owner/repository
+      repository_ref: ${{ github.sha }}
+      app_slug: unique-app-slug
+      app_path: .
       package_id: com.example.app
+      build_system: gradle
+      gradle_version: "8.13"
       suite_key: android-smoke
     secrets:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 ```
 
-The reusable workflow currently targets Expo-based Android projects. Its caller should include `workflow_dispatch`, push/pull-request triggers and a UTC schedule (for example `30 3 * * 1-5` = 06:30 in Türkiye). Native Android, Flutter, iOS and web adapters can be added without changing the shared database model.
+## Current test boundary
 
-## Reporting
+The Android device suite currently checks APK installation, launcher startup, process survival, package metadata and captures logcat diagnostics on failure. Native Android projects also run their Gradle unit-test task. The current emulator flow is an install/launch smoke test, not a fully authenticated end-to-end user journey.
 
-GitHub Actions requires repository secrets:
-- `SUPABASE_SERVICE_ROLE_KEY`: service-role key for the QA Supabase project.
-- `SUPABASE_URL`: optional; the workflow supplies the current project URL.
+The 12 account email strings in `app_account_pool` are placeholders only. They are not created Gmail accounts. Supabase Auth users, Google Play closed-test participants, passwords, OTPs and app login credentials are not fabricated or stored in this platform. The 14-day enrollment window is calculated only from an actual recorded join timestamp; it does not simulate Play Console participation.
 
-The reporting scripts use server-side REST calls and only send run metadata and test outcomes. No passwords, OTPs, access tokens, or account emails are sent to logs or reports.
+## Security and reporting
 
-## Current implementation boundary
+GitHub Actions uses `SUPABASE_SERVICE_ROLE_KEY` only in hosted workflow jobs. The key is never passed into an APK or app build. The reporting scripts send run metadata and outcomes only; they do not send passwords, OTPs, access tokens or account emails to test logs.
 
-The NİYET workflow currently builds its Expo Android app and executes install/launch/process smoke checks on 12 emulator profiles. This does not yet perform authenticated in-app journeys; those require real app accounts and app-specific selectors/test hooks. Other repositories must opt into the reusable workflow before they are included in scheduled runs.
+Supabase reporting:
+- `qa_test_runs` stores app slug, suite, workflow run ID, commit and summary.
+- `qa_test_events` stores device, API level, smoke-test status and explicit `authenticated: false` metadata.
+- The external enrollment fields are tracked per app/account assignment and require a real join date.
+
+## Manual operation
+
+Open GitHub Actions in `slhkurt/NIYET_V1`, select **Multi-App QA Orchestrator**, then run it with:
+- `all` to test all registered apps, or
+- `niyet`, `esik`, or `cvradar` to test one app.
+
+Build artifacts and per-device diagnostics are retained for 14 days.
