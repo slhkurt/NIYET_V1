@@ -3,16 +3,23 @@ name: Reusable Multi-App Android QA
 on:
   workflow_call:
     inputs:
+      repository_full_name:
+        description: GitHub owner/repository containing the app
+        required: true
+        type: string
+      repository_ref:
+        description: Branch, tag or SHA to test
+        required: false
+        default: main
+        type: string
       app_slug:
-        description: Registered application slug
         required: true
         type: string
       app_path:
-        description: Application root relative to the caller repository
+        description: App root relative to the checked-out application repository; use . for repository root
         required: true
         type: string
       package_id:
-        description: Android applicationId
         required: true
         type: string
       build_system:
@@ -21,9 +28,9 @@ on:
         default: expo
         type: string
       gradle_version:
-        description: Gradle version for native Android projects
+        description: Gradle version used when the project has no Gradle wrapper
         required: false
-        default: "9.1.1"
+        default: "8.13"
         type: string
       suite_key:
         required: false
@@ -48,52 +55,64 @@ jobs:
   build:
     name: Validate, build and register
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     outputs:
       reporting_enabled: ${{ steps.register-run.outputs.created || steps.reporting-disabled.outputs.created }}
-    env:
-      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - name: Checkout shared QA platform
+        uses: actions/checkout@v4
         with:
           repository: slhkurt/NIYET_V1
           ref: main
           path: qa-platform-source
-      - name: Validate shared registry
+      - name: Checkout application source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repository_full_name }}
+          ref: ${{ inputs.repository_ref }}
+          path: app-source
+      - name: Validate central registry
         working-directory: qa-platform-source
         run: node qa-platform/scripts/validate-registry.mjs
-      - name: Sync central registry
-        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
+      - name: Set up Node.js
+        if: inputs.build_system == 'expo'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        if: inputs.build_system == 'gradle'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ inputs.gradle_version }}
+      - name: Sync central registry to Supabase
+        if: github.event_name != 'pull_request' && secrets.SUPABASE_SERVICE_ROLE_KEY != ''
         working-directory: qa-platform-source
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node qa-platform/scripts/sync-registry.mjs
-      - uses: actions/setup-node@v4
+      - name: Install and validate Expo app
         if: inputs.build_system == 'expo'
-        with:
-          node-version: 22
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Install and validate Expo project
-        if: inputs.build_system == 'expo'
-        working-directory: ${{ inputs.app_path }}
+        working-directory: app-source/${{ inputs.app_path }}
         run: |
           set -euo pipefail
           if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
           npm test --if-present
           npx expo install --check
-          mkdir -p "$GITHUB_WORKSPACE/test-results"\nnpx expo config --type public > "$GITHUB_WORKSPACE/test-results/expo-config.json"
+          mkdir -p "$GITHUB_WORKSPACE/test-results"
+          npx expo config --type public > "$GITHUB_WORKSPACE/test-results/expo-config.json"
       - name: Generate Expo Android project
         if: inputs.build_system == 'expo'
-        working-directory: ${{ inputs.app_path }}
+        working-directory: app-source/${{ inputs.app_path }}
         run: CI=1 npx expo prebuild --platform android --no-install --non-interactive
-      - name: Align Expo Android namespace
+      - name: Align Expo namespace and BuildConfig
         if: inputs.build_system == 'expo'
-        working-directory: ${{ inputs.app_path }}
+        working-directory: app-source/${{ inputs.app_path }}
         env:
           QA_PACKAGE_ID: ${{ inputs.package_id }}
         run: |
@@ -101,25 +120,29 @@ jobs:
           from pathlib import Path
           import os, re
           app = Path("android/app")
+          mains = list((app / "src/main/java").rglob("MainActivity.kt")) + list((app / "src/main/java").rglob("MainActivity.java"))
+          if len(mains) != 1:
+              raise SystemExit("Expected exactly one native MainActivity source file")
+          source = mains[0].read_text()
+          match = re.search(r"^\\s*package\\s+([\\w.]+)\\s*;?\\s*$", source, re.M)
+          if not match:
+              raise SystemExit("Native activity package declaration not found")
+          namespace = match.group(1)
           gradle = app / "build.gradle"
-          if not gradle.exists():
-              raise SystemExit("Android app/build.gradle not found")
           text = gradle.read_text()
-          package = os.environ["QA_PACKAGE_ID"]
-          if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+", package):
-              raise SystemExit("Invalid Android package id")
+          block = re.search(r"\\bandroid\\s*\\{", text)
+          if not block:
+              raise SystemExit("android block not found")
           ns = re.search(r'(?m)^\\s*namespace\\s+["\\'][^"\\']+["\\']\\s*$', text)
           if ns:
               indent = re.match(r"\\s*", ns.group()).group()
-              text = text[:ns.start()] + indent + 'namespace "' + package + '"' + text[ns.end():]
+              text = text[:ns.start()] + indent + 'namespace "' + namespace + '"' + text[ns.end():]
           else:
-              block = re.search(r"\\bandroid\\s*\\{", text)
-              if not block: raise SystemExit("android block not found")
               pos = text.find("{", block.start(), block.end()) + 1
-              text = text[:pos] + '\\n    namespace "' + package + '"' + text[pos:]
-          if re.search(r"\\bbuildFeatures\\s*\\{", text):
-              block = re.search(r"\\bbuildFeatures\\s*\\{", text)
-              pos = text.find("{", block.start(), block.end()) + 1
+              text = text[:pos] + '\\n    namespace "' + namespace + '"' + text[pos:]
+          features = re.search(r"\\bbuildFeatures\\s*\\{", text)
+          if features:
+              pos = text.find("{", features.start(), features.end()) + 1
               depth, end = 1, pos
               while end < len(text) and depth:
                   if text[end] == "{": depth += 1
@@ -132,38 +155,42 @@ jobs:
               pos = text.find("{", block.start(), block.end()) + 1
               text = text[:pos] + "\\n    buildFeatures { buildConfig true }\\n" + text[pos:]
           gradle.write_text(text)
+          print("Expo namespace aligned to " + namespace)
           PY
-      - uses: gradle/actions/setup-gradle@v4
-        if: inputs.build_system == 'gradle'
-        with:
-          gradle-version: ${{ inputs.gradle_version }}
       - name: Run native Gradle unit tests
         if: inputs.build_system == 'gradle'
-        working-directory: ${{ inputs.app_path }}
-        run: gradle --no-daemon :app:testDebugUnitTest
-        continue-on-error: true
-      - name: Build Android debug APK
-        working-directory: ${{ inputs.app_path }}
+        working-directory: app-source/${{ inputs.app_path }}
         run: |
           set -euo pipefail
-          if [ "${{ inputs.build_system }}" = "expo" ]; then
+          if [ -x ./gradlew ]; then
+            ./gradlew --no-daemon :app:testDebugUnitTest
+          else
+            gradle --no-daemon :app:testDebugUnitTest
+          fi
+      - name: Build Android debug APK
+        working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_BUILD_SYSTEM: ${{ inputs.build_system }}
+        run: |
+          set -euo pipefail
+          if [ "$QA_BUILD_SYSTEM" = "expo" ]; then
             cd android
             chmod +x gradlew
             ./gradlew --no-daemon assembleDebug
             APK="app/build/outputs/apk/debug/app-debug.apk"
-          elif [ "${{ inputs.build_system }}" = "gradle" ]; then
-            gradle --no-daemon :app:assembleDebug
+          elif [ "$QA_BUILD_SYSTEM" = "gradle" ]; then
+            if [ -f gradlew ]; then chmod +x gradlew; ./gradlew --no-daemon :app:assembleDebug; else gradle --no-daemon :app:assembleDebug; fi
             APK="app/build/outputs/apk/debug/app-debug.apk"
           else
-            echo "::error::Unsupported build_system: ${{ inputs.build_system }}"
+            echo "::error::Unsupported build system: $QA_BUILD_SYSTEM"
             exit 1
           fi
           test -s "$APK"
           mkdir -p "$GITHUB_WORKSPACE/test-results"
           cp "$APK" "$GITHUB_WORKSPACE/test-results/app-debug.apk"
-      - name: Register QA run
+      - name: Register QA run in Supabase
         id: register-run
-        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
+        if: github.event_name != 'pull_request' && secrets.SUPABASE_SERVICE_ROLE_KEY != ''
         working-directory: qa-platform-source
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
@@ -171,41 +198,43 @@ jobs:
           QA_APP_SLUG: ${{ inputs.app_slug }}
           QA_SUITE_KEY: ${{ inputs.suite_key }}
         run: node qa-platform/scripts/create-run.mjs
-      - name: Mark reporting disabled
-        if: steps.register-run.outputs.created == ''
+      - name: Mark central reporting disabled
+        id: reporting-disabled
+        if: always() && steps.register-run.outputs.created != 'true'
         run: echo "created=false" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - name: Upload built APK and run context
+        uses: actions/upload-artifact@v4
         with:
-          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
 
   devices:
     name: ${{ matrix.device }} — API ${{ matrix.api }}
     needs: build
+    if: needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
         include: ${{ fromJSON(inputs.device_matrix_json) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - name: Checkout shared QA platform
+        uses: actions/checkout@v4
         with:
           repository: slhkurt/NIYET_V1
           ref: main
           path: qa-platform-source
-      - uses: actions/download-artifact@v4
+      - name: Download built APK and run context
+        uses: actions/download-artifact@v4
         with:
-          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results
       - name: Install, launch and smoke-test
-        id: emulator
+        id: emulator-smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -223,17 +252,19 @@ jobs:
             if ! adb shell pidof "${{ inputs.package_id }}" >/dev/null; then
               mkdir -p test-results
               adb logcat -d -t 5000 > test-results/android-logcat.txt
+              echo "::error::App exited after launch on ${{ matrix.device }} / API ${{ matrix.api }}"
               exit 1
             fi
             adb shell dumpsys activity activities > test-results/android-activities.txt
             adb shell dumpsys package "${{ inputs.package_id }}" > test-results/android-package.txt
-      - name: Record device result
-        if: always() && github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true' && needs.build.outputs.reporting_enabled == 'true'
+            echo "PASS: ${{ matrix.device }} / Android API ${{ matrix.api }}"
+      - name: Record device result in Supabase
+        if: always() && github.event_name != 'pull_request' && needs.build.outputs.reporting_enabled == 'true'
         working-directory: qa-platform-source
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          QA_DEVICE_STATUS: ${{ steps.emulator.outcome }}
+          QA_DEVICE_STATUS: ${{ steps.emulator-smoke.outcome }}
           QA_PROFILE_KEY: ${{ matrix.profile_key }}
           QA_ACCOUNT_NO: ${{ matrix.account_no }}
           QA_DEVICE_NAME: ${{ matrix.device }}
@@ -243,7 +274,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-device-${{ inputs.app_slug }}-${{ matrix.profile }}-${{ github.run_id }}
+          name: qa-device-${{ inputs.app_slug }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/
           if-no-files-found: warn
           retention-days: 14
@@ -254,20 +285,18 @@ jobs:
     needs: [build, devices]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - name: Checkout shared QA platform
+        uses: actions/checkout@v4
         with:
           repository: slhkurt/NIYET_V1
           ref: main
           path: qa-platform-source
-      - uses: actions/download-artifact@v4
+      - name: Download run context
+        uses: actions/download-artifact@v4
         with:
-          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Finalize QA run
+      - name: Finalize central QA report
         working-directory: qa-platform-source
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
