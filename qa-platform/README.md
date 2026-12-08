@@ -34,6 +34,10 @@ The control-plane tables are RLS-enabled and restricted to `service_role`. Never
 
 The central orchestrator runs on weekdays at 06:30 Türkiye time and can be manually run for all apps or one selected app. Each app's 12 Android profiles run sequentially within that app's device matrix; the three app workflows may run concurrently. App-repository callers run on code pushes, pull requests and manual requests; scheduling is centralized to avoid duplicate nightly runs.
 
+## Saved Supabase dashboard
+
+Open the read-only operational notebook here: [multi_app_qa_dashboard](https://supabase.com/dashboard/project/cjtnmaeogjfnwyhwjprg/explorer/notebook/ce07189a-0ff1-44ae-937a-766261302956). It includes registered apps, recent runs, account readiness, real external enrollment windows and failed device events.
+
 ## Adding a future app
 
 1. Add one entry to `qa-platform/registry.json`: unique `slug`, `displayName`, `repository`, `appPath`, `gradleModulePath` and `gradleModuleTaskPath` (for Gradle apps), `platform`, `buildSystem`, `packageId`, `suite`, `suiteConfig`, `deviceProfiles`, `accountAssignments`, and optional `schedule`.
