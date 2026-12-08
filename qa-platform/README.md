@@ -42,7 +42,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 ```
 
-The reusable workflow currently targets Expo-based Android projects. Native Android, Flutter, iOS and web adapters can be added without changing the shared database model.
+The reusable workflow currently targets Expo-based Android projects. Its caller should include `workflow_dispatch`, push/pull-request triggers and a UTC schedule (for example `30 3 * * 1-5` = 06:30 in Türkiye). Native Android, Flutter, iOS and web adapters can be added without changing the shared database model.
 
 ## Reporting
 
