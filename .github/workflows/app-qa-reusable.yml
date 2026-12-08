@@ -43,6 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       reporting_enabled: ${{ steps.register-run.outputs.created }}
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -111,7 +113,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/test-results/app-debug.apk"
       - name: Register run in shared Supabase
         id: register-run
-        if: github.event_name != 'pull_request' && secrets.SUPABASE_SERVICE_ROLE_KEY != ''
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
