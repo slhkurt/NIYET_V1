@@ -21,7 +21,28 @@ All control-plane tables are RLS-enabled and restricted to `service_role`. Never
 3. Add or reuse entries in `device_profiles`.
 4. Create `app_account_assignments` only for accounts that are actually provisioned and authorized for that app.
 5. Add a suite in `qa_test_suites` and schedule in `qa_test_schedules`.
-6. Connect that repository to the reusable workflow in `.github/workflows/app-qa-reusable.yml` (Expo/Android smoke path). Native/Flutter/iOS/web adapters can be added without changing the shared database model.
+6. Add the shared `SUPABASE_SERVICE_ROLE_KEY` as a GitHub Actions secret in that app repository. Do not add it to app build variables.
+7. Add a small caller workflow in the app repository:
+
+```yaml
+name: Shared App QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  android-qa:
+    uses: slhkurt/NIYET_V1/.github/workflows/app-qa-reusable.yml@main
+    with:
+      app_slug: your-app-slug
+      app_path: mobile
+      package_id: com.example.app
+      suite_key: android-smoke
+    secrets:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+```
+
+The reusable workflow currently targets Expo-based Android projects. Native Android, Flutter, iOS and web adapters can be added without changing the shared database model.
 
 ## Reporting
 
