@@ -43,6 +43,7 @@ jobs:
         with:
           node-version: 22
       - name: Sync shared app, device and account assignments
+        if: github.event_name != 'pull_request'
         env:
           SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -122,6 +123,7 @@ jobs:
           mkdir -p ../../../test-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../../test-results/niyet-debug.apk
       - name: Register QA run in Supabase
+        if: github.event_name != 'pull_request'
         working-directory: mobile/v0.36-complete-suite/android
         env:
           SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
@@ -136,6 +138,7 @@ jobs:
             test-results/niyet-debug.apk
             test-results/run-context.json
           retention-days: 2
+          if-no-files-found: warn
       - name: Upload build report
         if: always()
         uses: actions/upload-artifact@v4
@@ -199,7 +202,7 @@ jobs:
             adb shell dumpsys package com.niyet.mobile > test-results/android-package.txt
             echo "PASS: ${{ matrix.device }} / Android API ${{ matrix.api }}"
       - name: Record device result in Supabase
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         env:
           SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -220,7 +223,7 @@ jobs:
 
   finalize-qa-run:
     name: Finalize shared QA report
-    if: always() && needs.build-and-unit-test.result == 'success'
+    if: always() && github.event_name != 'pull_request' && needs.build-and-unit-test.result == 'success'
     needs: [build-and-unit-test, android-device-matrix]
     runs-on: ubuntu-latest
     steps:
