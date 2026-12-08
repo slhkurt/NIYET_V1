@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { supabaseRequest } from './supabase-rest.mjs';
 
@@ -28,4 +28,5 @@ await supabaseRequest('qa_test_runs', {
 const out = resolve(process.env.GITHUB_WORKSPACE || process.cwd(), 'test-results');
 mkdirSync(out, { recursive: true });
 writeFileSync(resolve(out, 'run-context.json'), JSON.stringify(context, null, 2));
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'created=true\\n');
 console.log('QA run registered: ' + runId + ' (' + appSlug + ').');
