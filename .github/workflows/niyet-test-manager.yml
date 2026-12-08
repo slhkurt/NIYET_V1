@@ -1,4 +1,4 @@
-name: NİYET — Test Manager Cloud QA
+name: NİYET — Test Manager 12-Device Cloud QA
 
 on:
   push:
@@ -27,93 +27,160 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  android-cloud-qa:
-    name: Logic tests + Android emulator smoke test
+  build-and-unit-test:
+    name: Unit tests + Android debug build
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Install dependencies
         working-directory: mobile/v0.36-complete-suite
         run: npm install --no-audit --no-fund
-
-      - name: Run NİYET automated logic and regression tests
+      - name: Run logic and regression tests
         working-directory: mobile/v0.36-complete-suite
         run: |
+          set -o pipefail
           mkdir -p ../../test-results
           npm test 2>&1 | tee ../../test-results/npm-test.log
-
       - name: Validate Expo dependencies
         working-directory: mobile/v0.36-complete-suite
         run: npx expo install --check
-
       - name: Validate Expo configuration
         working-directory: mobile/v0.36-complete-suite
         run: npx expo config --type public > ../../test-results/expo-config.json
-
       - name: Generate native Android project
         working-directory: mobile/v0.36-complete-suite
         run: CI=1 npx expo prebuild --platform android --no-install --non-interactive
-
-      - name: Build debug APK
+      - name: Align Android namespace and enable BuildConfig
+        working-directory: mobile/v0.36-complete-suite
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          app = Path("android/app")
+          files = list((app / "src/main/java").rglob("MainActivity.kt"))
+          if len(files) != 1:
+              raise SystemExit("Expected exactly one MainActivity.kt")
+          match = re.search(r"^\s*package\s+([\w.]+)\s*$", files[0].read_text(), re.M)
+          if not match:
+              raise SystemExit("Kotlin package not found")
+          namespace = match.group(1)
+          gradle = app / "build.gradle"
+          text = gradle.read_text()
+          android = re.search(r"\bandroid\s*\{", text)
+          if not android:
+              raise SystemExit("android block not found")
+          ns = re.search(r'(?m)^\s*namespace\s+["\'][^"\']+["\']\s*$', text)
+          if ns:
+              indent = re.match(r"\s*", ns.group()).group()
+              text = text[:ns.start()] + indent + 'namespace "' + namespace + '"' + text[ns.end():]
+          else:
+              pos = text.find("{", android.start(), android.end()) + 1
+              text = text[:pos] + '\n    namespace "' + namespace + '"' + text[pos:]
+          features = re.search(r"\bbuildFeatures\s*\{", text)
+          if features:
+              pos = text.find("{", features.start(), features.end()) + 1
+              depth = 1
+              end = pos
+              while end < len(text) and depth:
+                  if text[end] == "{": depth += 1
+                  elif text[end] == "}": depth -= 1
+                  end += 1
+              if not re.search(r"\bbuildConfig\s+true\b", text[pos:end]):
+                  text = text[:pos] + "\n        buildConfig true" + text[pos:]
+          else:
+              android = re.search(r"\bandroid\s*\{", text)
+              pos = text.find("{", android.start(), android.end()) + 1
+              text = text[:pos] + "\n    buildFeatures {\n        buildConfig true\n    }\n" + text[pos:]
+          gradle.write_text(text)
+          print("Namespace aligned to " + namespace + "; BuildConfig enabled.")
+          PY
+      - name: Build Android debug APK
         working-directory: mobile/v0.36-complete-suite/android
         run: |
+          set -euo pipefail
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
           mkdir -p ../../../test-results
           cp app/build/outputs/apk/debug/app-debug.apk ../../../test-results/niyet-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: niyet-debug-apk
+          path: mobile/v0.36-complete-suite/test-results/niyet-debug.apk
+          retention-days: 2
+      - name: Upload build report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: niyet-build-report-${{ github.run_number }}
+          path: mobile/v0.36-complete-suite/test-results/
+          if-no-files-found: warn
+          retention-days: 14
 
-      - name: Boot Android emulator, install and launch NİYET
+  android-device-matrix:
+    name: ${{ matrix.device }} — Android ${{ matrix.api }}
+    needs: build-and-unit-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - { device: Pixel 2, profile: pixel_2, api: 29 }
+          - { device: Pixel 2 XL, profile: pixel_2_xl, api: 30 }
+          - { device: Pixel 3, profile: pixel_3, api: 31 }
+          - { device: Pixel 3 XL, profile: pixel_3_xl, api: 32 }
+          - { device: Pixel 3a, profile: pixel_3a, api: 33 }
+          - { device: Pixel 4, profile: pixel_4, api: 34 }
+          - { device: Pixel 4 XL, profile: pixel_4_xl, api: 35 }
+          - { device: Pixel 4a, profile: pixel_4a, api: 30 }
+          - { device: Pixel 5, profile: pixel_5, api: 32 }
+          - { device: Pixel 6, profile: pixel_6, api: 33 }
+          - { device: Pixel 6 Pro, profile: pixel_6_pro, api: 34 }
+          - { device: Pixel 7, profile: pixel_7, api: 35 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: niyet-debug-apk
+          path: test-results
+      - name: Install, launch and smoke-test NİYET
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
           ram-size: 4096M
           heap-size: 512M
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
             set -euo pipefail
+            mkdir -p test-results
             adb install -r test-results/niyet-debug.apk
             adb shell monkey -p com.niyet.mobile -c android.intent.category.LAUNCHER 1
-            sleep 20
+            sleep 25
             if ! adb shell pidof com.niyet.mobile >/dev/null; then
-              adb logcat -d -t 3000 > test-results/android-logcat.txt
-              echo "::error::NİYET did not remain running after launch."
+              adb logcat -d -t 5000 > test-results/android-logcat.txt
+              echo "::error::NİYET crashed or exited on ${{ matrix.device }} / API ${{ matrix.api }}"
               exit 1
             fi
             adb shell dumpsys activity activities > test-results/android-activities.txt
-            echo "Android emulator install and launch smoke test PASS"
-
-      - name: Write cloud QA summary
-        if: always()
-        env:
-          JOB_STATUS: ${{ job.status }}
-          COMMIT_SHA: ${{ github.sha }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          mkdir -p test-results
-          node -e 'const fs=require("fs");fs.writeFileSync("test-results/summary.json",JSON.stringify({project:"NİYET",suite:"Test Manager Cloud QA",status:process.env.JOB_STATUS,commit:process.env.COMMIT_SHA,ref:process.env.REF_NAME,runner:"GitHub Actions Ubuntu + Android API 35 emulator",timestamp:new Date().toISOString()},null,2))'
-
-      - name: Upload test report, APK and emulator diagnostics
+            adb shell dumpsys package com.niyet.mobile > test-results/android-package.txt
+            echo "PASS: ${{ matrix.device }} / Android API ${{ matrix.api }}"
+      - name: Upload device diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: niyet-test-manager-report-${{ github.run_number }}
+          name: niyet-device-${{ matrix.profile }}-api-${{ matrix.api }}-${{ github.run_number }}
           path: test-results/
           if-no-files-found: warn
           retention-days: 14
