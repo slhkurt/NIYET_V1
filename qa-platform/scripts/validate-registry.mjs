@@ -1,14 +1,16 @@
 import { readFileSync, existsSync } from 'node:fs';
-import { resolve, relative, isAbsolute } from 'node:path';
+import { resolve, relative, isAbsolute, sep } from 'node:path';
 
 const root = resolve(process.cwd());
 const registry = JSON.parse(readFileSync(resolve(root, 'qa-platform/registry.json'), 'utf8'));
 if (registry.schemaVersion !== 1 || !Array.isArray(registry.apps) || !Array.isArray(registry.deviceCatalog)) {
   throw new Error('Unsupported QA registry schema.');
 }
+if (!registry.platform?.timezone) throw new Error('Platform timezone is required.');
 const deviceKeys = new Set();
 for (const device of registry.deviceCatalog) {
   if (!device.profileKey || deviceKeys.has(device.profileKey)) throw new Error('Missing or duplicate device profile key.');
+  if (!['android', 'ios', 'web'].includes(device.platform)) throw new Error('Unsupported device platform: ' + device.profileKey);
   deviceKeys.add(device.profileKey);
 }
 const slugs = new Set();
@@ -19,22 +21,31 @@ for (const app of registry.apps) {
   slugs.add(app.slug);
   if (!app.displayName || !app.repository || !app.appPath || !app.platform || !app.suite) throw new Error('Missing required app metadata: ' + app.slug);
   if (!['android', 'ios', 'web', 'cross_platform'].includes(app.platform)) throw new Error('Unsupported platform for ' + app.slug);
+  if (!['expo', 'gradle', 'flutter', 'web'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
   if (app.platform === 'android' && !app.packageId) throw new Error('Android packageId is required: ' + app.slug);
   if (app.packageId) {
     if (packages.has(app.packageId)) throw new Error('Duplicate packageId: ' + app.packageId);
     packages.add(app.packageId);
   }
-  const appPath = resolve(root, app.appPath);
-  const rel = relative(root, appPath);
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new Error('App path must remain inside repository: ' + app.slug);
-  if (app.repository === process.env.GITHUB_REPOSITORY && !existsSync(appPath)) throw new Error('Configured app path does not exist: ' + app.appPath);
+  if (typeof app.appPath !== 'string' || app.appPath.startsWith('/') || app.appPath.split(/[\\/]/).includes('..')) {
+    throw new Error('App path must be a relative path inside its repository: ' + app.slug);
+  }
+  if (app.repository === process.env.GITHUB_REPOSITORY && app.appPath !== '.' && !existsSync(resolve(root, app.appPath))) {
+    throw new Error('Configured app path does not exist: ' + app.appPath);
+  }
   if (!Array.isArray(app.deviceProfiles) || app.deviceProfiles.length === 0) throw new Error('At least one device profile is required: ' + app.slug);
-  for (const profileKey of app.deviceProfiles) if (!deviceKeys.has(profileKey)) throw new Error('Unknown device profile ' + profileKey + ' in ' + app.slug);
+  const profileSet = new Set();
+  for (const profileKey of app.deviceProfiles) {
+    if (!deviceKeys.has(profileKey)) throw new Error('Unknown device profile ' + profileKey + ' in ' + app.slug);
+    if (profileSet.has(profileKey)) throw new Error('Duplicate device profile ' + profileKey + ' in ' + app.slug);
+    profileSet.add(profileKey);
+  }
   const accountNos = new Set();
   for (const assignment of app.accountAssignments || []) {
     if (!Number.isInteger(assignment.accountNo) || assignment.accountNo < 1 || accountNos.has(assignment.accountNo)) throw new Error('Invalid or duplicate account assignment in ' + app.slug);
-    if (!app.deviceProfiles.includes(assignment.profileKey)) throw new Error('Assignment uses an unregistered device profile in ' + app.slug);
+    if (!profileSet.has(assignment.profileKey)) throw new Error('Assignment uses an unregistered device profile in ' + app.slug);
     accountNos.add(assignment.accountNo);
   }
+  if (app.schedule && (!app.schedule.cron || !app.schedule.timezone)) throw new Error('Schedule must define cron and timezone: ' + app.slug);
 }
 console.log(`QA registry PASS: ${registry.apps.length} app(s), ${deviceKeys.size} device profile(s).`);
