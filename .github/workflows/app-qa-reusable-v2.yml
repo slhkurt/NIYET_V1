@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     outputs:
-      reporting_enabled: ${{ steps.register-run.outputs.created }}
+      reporting_enabled: ${{ steps.register-run.outputs.created || steps.reporting-disabled.outputs.created }}
     env:
       QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     steps:
@@ -86,7 +86,7 @@ jobs:
           if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
           npm test --if-present
           npx expo install --check
-          npx expo config --type public > "$GITHUB_WORKSPACE/test-results-expo-config.json"
+          mkdir -p "$GITHUB_WORKSPACE/test-results"\nnpx expo config --type public > "$GITHUB_WORKSPACE/test-results/expo-config.json"
       - name: Generate Expo Android project
         if: inputs.build_system == 'expo'
         working-directory: ${{ inputs.app_path }}
