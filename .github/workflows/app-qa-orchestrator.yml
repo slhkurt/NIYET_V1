@@ -1,0 +1,78 @@
+name: Multi-App QA Orchestrator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "qa-platform/**"
+      - ".github/workflows/app-qa-orchestrator.yml"
+      - ".github/workflows/app-qa-reusable-v2.yml"
+  workflow_dispatch:
+    inputs:
+      app_slug:
+        description: Which registered app should be tested
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - niyet
+          - esik
+          - cvradar
+  schedule:
+    - cron: "30 3 * * 1-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-app-qa-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  app-qa:
+    name: ${{ matrix.app_name }} — Android QA
+    if: github.event_name != 'workflow_dispatch' || inputs.app_slug == 'all' || inputs.app_slug == matrix.app_slug
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - app_slug: niyet
+            app_name: NİYET
+            repository_full_name: slhkurt/NIYET_V1
+            repository_ref: main
+            app_path: mobile/v0.36-complete-suite
+            package_id: com.niyet.mobile
+            build_system: expo
+            gradle_version: "8.13"
+            suite_key: android-smoke
+          - app_slug: esik
+            app_name: EŞİK
+            repository_full_name: slhkurt/ESIK
+            repository_ref: main
+            app_path: ESIK
+            package_id: com.esik.app
+            build_system: gradle
+            gradle_version: "8.13"
+            suite_key: android-smoke
+          - app_slug: cvradar
+            app_name: CV Radar
+            repository_full_name: slhkurt/CVRadar
+            repository_ref: main
+            app_path: .
+            package_id: com.aistudio.cvradar.k7m9xp
+            build_system: gradle
+            gradle_version: "9.3.1"
+            suite_key: android-smoke
+    uses: ./.github/workflows/app-qa-reusable-v2.yml
+    with:
+      repository_full_name: ${{ matrix.repository_full_name }}
+      repository_ref: ${{ matrix.repository_ref }}
+      app_slug: ${{ matrix.app_slug }}
+      app_path: ${{ matrix.app_path }}
+      package_id: ${{ matrix.package_id }}
+      build_system: ${{ matrix.build_system }}
+      gradle_version: ${{ matrix.gradle_version }}
+      suite_key: ${{ matrix.suite_key }}
+    secrets: inherit
