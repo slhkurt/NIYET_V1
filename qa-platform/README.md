@@ -36,7 +36,7 @@ The central orchestrator runs on weekdays at 06:30 Türkiye time and can be manu
 
 ## Adding a future app
 
-1. Add one entry to `qa-platform/registry.json`: unique `slug`, `displayName`, `repository`, `appPath`, `gradleModulePath` (for Gradle apps), `platform`, `buildSystem`, `packageId`, `suite`, `suiteConfig`, `deviceProfiles`, `accountAssignments`, and optional `schedule`.
+1. Add one entry to `qa-platform/registry.json`: unique `slug`, `displayName`, `repository`, `appPath`, `gradleModulePath` and `gradleModuleTaskPath` (for Gradle apps), `platform`, `buildSystem`, `packageId`, `suite`, `suiteConfig`, `deviceProfiles`, `accountAssignments`, and optional `schedule`.
 2. Use an existing device profile where possible. Account assignments are app-scoped; do not create accounts or claim enrollment until real accounts exist and are authorized.
 3. Add a matrix row to `.github/workflows/app-qa-orchestrator.yml` for scheduled central execution.
 4. Add a small caller workflow in the app repository using `slhkurt/NIYET_V1/.github/workflows/app-qa-reusable-v2.yml@main`, passing the repository, ref, app path, package ID and build adapter.
