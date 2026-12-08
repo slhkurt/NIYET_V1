@@ -32,6 +32,11 @@ on:
         required: false
         default: app
         type: string
+      gradle_module_task_path:
+        description: Gradle project task path without leading colon, such as app
+        required: false
+        default: app
+        type: string
       gradle_version:
         description: Gradle version used when the project has no Gradle wrapper
         required: false
@@ -215,10 +220,10 @@ jobs:
         if: inputs.build_system == 'gradle'
         working-directory: app-source/${{ inputs.app_path }}
         env:
-          QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
+          QA_GRADLE_MODULE_TASK_PATH: ${{ inputs.gradle_module_task_path }}
         run: |
           set -euo pipefail
-          MODULE_TASK=":${QA_GRADLE_MODULE_PATH//\//:}"
+          MODULE_TASK=":${QA_GRADLE_MODULE_TASK_PATH//\//:}"
           if [ -x ./gradlew ]; then
             ./gradlew --no-daemon "$MODULE_TASK:testDebugUnitTest"
           else
@@ -229,6 +234,7 @@ jobs:
         env:
           QA_BUILD_SYSTEM: ${{ inputs.build_system }}
           QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
+          QA_GRADLE_MODULE_TASK_PATH: ${{ inputs.gradle_module_task_path }}
         run: |
           set -euo pipefail
           if [ "$QA_BUILD_SYSTEM" = "expo" ]; then
@@ -238,7 +244,7 @@ jobs:
             MODULE_PATH="app"
           elif [ "$QA_BUILD_SYSTEM" = "gradle" ]; then
             MODULE_PATH="$QA_GRADLE_MODULE_PATH"
-            MODULE_TASK=":${QA_GRADLE_MODULE_PATH//\//:}"
+            MODULE_TASK=":${QA_GRADLE_MODULE_TASK_PATH//\//:}"
             if [ -f gradlew ]; then chmod +x gradlew; ./gradlew --no-daemon "$MODULE_TASK:assembleDebug"; else gradle --no-daemon "$MODULE_TASK:assembleDebug"; fi
           else
             echo "::error::Unsupported build system: $QA_BUILD_SYSTEM"
