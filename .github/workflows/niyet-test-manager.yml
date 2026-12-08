@@ -113,7 +113,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: niyet-debug-apk
-          path: mobile/v0.36-complete-suite/test-results/niyet-debug.apk
+          path: test-results/niyet-debug.apk
           retention-days: 2
       - name: Upload build report
         if: always()
