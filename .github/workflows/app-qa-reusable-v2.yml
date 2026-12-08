@@ -124,23 +124,23 @@ jobs:
           if len(mains) != 1:
               raise SystemExit("Expected exactly one native MainActivity source file")
           source = mains[0].read_text()
-          match = re.search(r"^\\s*package\\s+([\\w.]+)\\s*;?\\s*$", source, re.M)
+          match = re.search(r"^\s*package\s+([\w.]+)\s*;?\s*$", source, re.M)
           if not match:
               raise SystemExit("Native activity package declaration not found")
           namespace = match.group(1)
           gradle = app / "build.gradle"
           text = gradle.read_text()
-          block = re.search(r"\\bandroid\\s*\\{", text)
+          block = re.search(r"\bandroid\s*\{", text)
           if not block:
               raise SystemExit("android block not found")
-          ns = re.search(r'(?m)^\\s*namespace\\s+["\\'][^"\\']+["\\']\\s*$', text)
+          ns = re.search(r'(?m)^\s*namespace\s+["\'][^"\']+["\']\s*$', text)
           if ns:
-              indent = re.match(r"\\s*", ns.group()).group()
+              indent = re.match(r"\s*", ns.group()).group()
               text = text[:ns.start()] + indent + 'namespace "' + namespace + '"' + text[ns.end():]
           else:
               pos = text.find("{", block.start(), block.end()) + 1
-              text = text[:pos] + '\\n    namespace "' + namespace + '"' + text[pos:]
-          features = re.search(r"\\bbuildFeatures\\s*\\{", text)
+              text = text[:pos] + '\n    namespace "' + namespace + '"' + text[pos:]
+          features = re.search(r"\bbuildFeatures\s*\{", text)
           if features:
               pos = text.find("{", features.start(), features.end()) + 1
               depth, end = 1, pos
@@ -148,12 +148,12 @@ jobs:
                   if text[end] == "{": depth += 1
                   elif text[end] == "}": depth -= 1
                   end += 1
-              if not re.search(r"\\bbuildConfig\\s+true\\b", text[pos:end]):
-                  text = text[:pos] + "\\n        buildConfig true" + text[pos:]
+              if not re.search(r"\bbuildConfig\s+true\b", text[pos:end]):
+                  text = text[:pos] + "\n        buildConfig true" + text[pos:]
           else:
-              block = re.search(r"\\bandroid\\s*\\{", text)
+              block = re.search(r"\bandroid\s*\{", text)
               pos = text.find("{", block.start(), block.end()) + 1
-              text = text[:pos] + "\\n    buildFeatures { buildConfig true }\\n" + text[pos:]
+              text = text[:pos] + "\n    buildFeatures { buildConfig true }\n" + text[pos:]
           gradle.write_text(text)
           print("Expo namespace aligned to " + namespace)
           PY
