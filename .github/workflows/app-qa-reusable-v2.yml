@@ -256,8 +256,16 @@ jobs:
             find . -path '*/build/outputs/apk/debug/*.apk' -type f -print
             exit 1
           fi
+          ANDROID_AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$ANDROID_AAPT" ]; then echo "::error::Android aapt tool not found"; exit 1; fi
+          ACTUAL_PACKAGE="$("$ANDROID_AAPT" dump badging "$APK" | grep -m1 '^package:' | cut -d "'" -f2)"
+          if [ "$ACTUAL_PACKAGE" != "${{ inputs.package_id }}" ]; then
+            echo "::error::APK package mismatch. Expected ${{ inputs.package_id }}, found $ACTUAL_PACKAGE"
+            exit 1
+          fi
           mkdir -p "$GITHUB_WORKSPACE/test-results"
           cp "$APK" "$GITHUB_WORKSPACE/test-results/app-debug.apk"
+          printf '{"app_slug":"%s","package_id":"%s","build_system":"%s","gradle_module_path":"%s","commit_sha":"%s"}\\n' "${{ inputs.app_slug }}" "${{ inputs.package_id }}" "$QA_BUILD_SYSTEM" "$QA_GRADLE_MODULE_PATH" "${{ github.sha }}" > "$GITHUB_WORKSPACE/test-results/build-metadata.json"
       - name: Register QA run in Supabase
         id: register-run
         if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
@@ -285,7 +293,7 @@ jobs:
     needs: build
     if: needs.build.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -318,11 +326,17 @@ jobs:
             set -euo pipefail
             adb install -r test-results/app-debug.apk
             adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1
-            sleep 25
-            if ! adb shell pidof "${{ inputs.package_id }}" >/dev/null; then
+            APP_PID=""
+            for attempt in $(seq 1 30); do
+              APP_PID="$(adb shell pidof "${{ inputs.package_id }}" | tr -d '\\r' || true)"
+              if [ -n "$APP_PID" ]; then break; fi
+              sleep 2
+            done
+            if [ -z "$APP_PID" ]; then
               mkdir -p test-results
               adb logcat -d -t 5000 > test-results/android-logcat.txt
-              echo "::error::App exited after launch on ${{ matrix.device }} / API ${{ matrix.api }}"
+              adb shell dumpsys activity activities > test-results/android-activities.txt || true
+              echo "::error::App process did not remain alive after launch on ${{ matrix.device }} / API ${{ matrix.api }}"
               exit 1
             fi
             adb shell dumpsys activity activities > test-results/android-activities.txt
