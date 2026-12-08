@@ -5,6 +5,11 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "mobile/v0.36-complete-suite/**"
+      - "docs/pages/app/**"
+      - "supabase/functions/**"
+      - ".github/workflows/niyet-release-aab.yml"
     tags:
       - "niyet-v*"
 
