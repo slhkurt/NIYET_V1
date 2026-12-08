@@ -265,7 +265,7 @@ jobs:
           fi
           mkdir -p "$GITHUB_WORKSPACE/test-results"
           cp "$APK" "$GITHUB_WORKSPACE/test-results/app-debug.apk"
-          printf '{"app_slug":"%s","package_id":"%s","build_system":"%s","gradle_module_path":"%s","commit_sha":"%s"}\\n' "${{ inputs.app_slug }}" "${{ inputs.package_id }}" "$QA_BUILD_SYSTEM" "$QA_GRADLE_MODULE_PATH" "${{ github.sha }}" > "$GITHUB_WORKSPACE/test-results/build-metadata.json"
+          printf '{"app_slug":"%s","package_id":"%s","build_system":"%s","gradle_module_path":"%s","commit_sha":"%s"}\n' "${{ inputs.app_slug }}" "${{ inputs.package_id }}" "$QA_BUILD_SYSTEM" "$QA_GRADLE_MODULE_PATH" "${{ github.sha }}" > "$GITHUB_WORKSPACE/test-results/build-metadata.json"
       - name: Register QA run in Supabase
         id: register-run
         if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
@@ -328,7 +328,7 @@ jobs:
             adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1
             APP_PID=""
             for attempt in $(seq 1 30); do
-              APP_PID="$(adb shell pidof "${{ inputs.package_id }}" | tr -d '\\r' || true)"
+              APP_PID="$(adb shell pidof "${{ inputs.package_id }}" | tr -d '\r' || true)"
               if [ -n "$APP_PID" ]; then break; fi
               sleep 2
             done
