@@ -20,6 +20,8 @@ await supabaseRequest('qa_test_events', {
     status,
     details: {
       device_name: deviceName,
+      authenticated: false,
+      test_stage: 'launch_smoke_only',
       api_level: Number(process.env.QA_API_LEVEL || 0) || null,
       workflow_run_id: context.workflow_run_id
     }
