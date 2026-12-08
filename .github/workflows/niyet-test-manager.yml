@@ -1,4 +1,4 @@
-name: App QA Orchestrator — NİYET Android
+name: NİYET — Shared App QA
 
 on:
   push:
@@ -8,237 +8,27 @@ on:
       - "docs/pages/app/**"
       - "supabase/functions/**"
       - ".github/workflows/niyet-test-manager.yml"
-      - ".github/workflows/app-qa-reusable.yml"
-      - "qa-platform/**"
   pull_request:
     branches: [main]
     paths:
       - "mobile/v0.36-complete-suite/**"
       - "docs/pages/app/**"
       - "supabase/functions/**"
-      - ".github/workflows/niyet-test-manager.yml"
-      - ".github/workflows/app-qa-reusable.yml"
-      - "qa-platform/**"
   workflow_dispatch:
-  schedule:
-    - cron: "30 3 * * 1-5"
 
 permissions:
   contents: read
 
-concurrency:
-  group: app-qa-orchestrator-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  build-and-unit-test:
-    name: Unit tests + Android debug build
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate shared app registry
-        run: node qa-platform/scripts/validate-registry.mjs
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Sync shared app, device and account assignments
-        if: github.event_name != 'pull_request'
-        env:
-          SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node qa-platform/scripts/sync-registry.mjs
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Install dependencies
-        working-directory: mobile/v0.36-complete-suite
-        run: npm install --no-audit --no-fund
-      - name: Run logic and regression tests
-        working-directory: mobile/v0.36-complete-suite
-        run: |
-          set -o pipefail
-          mkdir -p ../../test-results
-          npm test 2>&1 | tee ../../test-results/npm-test.log
-      - name: Validate Expo dependencies
-        working-directory: mobile/v0.36-complete-suite
-        run: npx expo install --check
-      - name: Validate Expo configuration
-        working-directory: mobile/v0.36-complete-suite
-        run: npx expo config --type public > ../../test-results/expo-config.json
-      - name: Generate native Android project
-        working-directory: mobile/v0.36-complete-suite
-        run: CI=1 npx expo prebuild --platform android --no-install --non-interactive
-      - name: Align Android namespace and enable BuildConfig
-        working-directory: mobile/v0.36-complete-suite
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          app = Path("android/app")
-          files = list((app / "src/main/java").rglob("MainActivity.kt"))
-          if len(files) != 1:
-              raise SystemExit("Expected exactly one MainActivity.kt")
-          match = re.search(r"^\s*package\s+([\w.]+)\s*$", files[0].read_text(), re.M)
-          if not match:
-              raise SystemExit("Kotlin package not found")
-          namespace = match.group(1)
-          gradle = app / "build.gradle"
-          text = gradle.read_text()
-          android = re.search(r"\bandroid\s*\{", text)
-          if not android:
-              raise SystemExit("android block not found")
-          ns = re.search(r'(?m)^\s*namespace\s+["\'][^"\']+["\']\s*$', text)
-          if ns:
-              indent = re.match(r"\s*", ns.group()).group()
-              text = text[:ns.start()] + indent + 'namespace "' + namespace + '"' + text[ns.end():]
-          else:
-              pos = text.find("{", android.start(), android.end()) + 1
-              text = text[:pos] + '\n    namespace "' + namespace + '"' + text[pos:]
-          features = re.search(r"\bbuildFeatures\s*\{", text)
-          if features:
-              pos = text.find("{", features.start(), features.end()) + 1
-              depth = 1
-              end = pos
-              while end < len(text) and depth:
-                  if text[end] == "{": depth += 1
-                  elif text[end] == "}": depth -= 1
-                  end += 1
-              if not re.search(r"\bbuildConfig\s+true\b", text[pos:end]):
-                  text = text[:pos] + "\n        buildConfig true" + text[pos:]
-          else:
-              android = re.search(r"\bandroid\s*\{", text)
-              pos = text.find("{", android.start(), android.end()) + 1
-              text = text[:pos] + "\n    buildFeatures {\n        buildConfig true\n    }\n" + text[pos:]
-          gradle.write_text(text)
-          print("Namespace aligned to " + namespace + "; BuildConfig enabled.")
-          PY
-      - name: Build Android debug APK
-        working-directory: mobile/v0.36-complete-suite/android
-        run: |
-          set -euo pipefail
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-          mkdir -p ../../../test-results
-          cp app/build/outputs/apk/debug/app-debug.apk ../../../test-results/niyet-debug.apk
-      - name: Register QA run in Supabase
-        if: github.event_name != 'pull_request'
-        working-directory: mobile/v0.36-complete-suite/android
-        env:
-          SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          QA_APP_SLUG: niyet
-          QA_SUITE_KEY: android-smoke
-        run: node ../../../qa-platform/scripts/create-run.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: niyet-debug-apk
-          path: |
-            test-results/niyet-debug.apk
-            test-results/run-context.json
-          retention-days: 2
-          if-no-files-found: warn
-      - name: Upload build report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: niyet-build-report-${{ github.run_number }}
-          path: test-results/
-          if-no-files-found: warn
-          retention-days: 14
-
-  android-device-matrix:
-    name: ${{ matrix.device }} — Android ${{ matrix.api }}
-    needs: build-and-unit-test
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        include:
-          - { device: Pixel 2, profile: pixel_2, profile_key: pixel_2_api29, account_no: 1, api: 29 }
-          - { device: Pixel 2 XL, profile: pixel_2_xl, profile_key: pixel_2_xl_api30, account_no: 2, api: 30 }
-          - { device: Pixel 3, profile: pixel_3, profile_key: pixel_3_api31, account_no: 3, api: 31 }
-          - { device: Pixel 3 XL, profile: pixel_3_xl, profile_key: pixel_3_xl_api32, account_no: 4, api: 32 }
-          - { device: Pixel 3a, profile: pixel_3a, profile_key: pixel_3a_api33, account_no: 5, api: 33 }
-          - { device: Pixel 4, profile: pixel_4, profile_key: pixel_4_api34, account_no: 6, api: 34 }
-          - { device: Pixel 4 XL, profile: pixel_4_xl, profile_key: pixel_4_xl_api35, account_no: 7, api: 35 }
-          - { device: Pixel 4a, profile: pixel_4a, profile_key: pixel_4a_api30, account_no: 8, api: 30 }
-          - { device: Pixel 5, profile: pixel_5, profile_key: pixel_5_api32, account_no: 9, api: 32 }
-          - { device: Pixel 6, profile: pixel_6, profile_key: pixel_6_api33, account_no: 10, api: 33 }
-          - { device: Pixel 6 Pro, profile: pixel_6_pro, profile_key: pixel_6_pro_api34, account_no: 11, api: 34 }
-          - { device: Pixel 7, profile: pixel_7, profile_key: pixel_7_api35, account_no: 12, api: 35 }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: niyet-debug-apk
-          path: test-results
-      - name: Install, launch and smoke-test app
-        id: emulator-smoke
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api }}
-          target: google_apis
-          arch: x86_64
-          profile: ${{ matrix.profile }}
-          ram-size: 4096M
-          heap-size: 512M
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: |
-            set -euo pipefail
-            mkdir -p test-results
-            adb install -r test-results/niyet-debug.apk
-            adb shell monkey -p com.niyet.mobile -c android.intent.category.LAUNCHER 1
-            sleep 25
-            if ! adb shell pidof com.niyet.mobile >/dev/null; then
-              adb logcat -d -t 5000 > test-results/android-logcat.txt
-              echo "::error::NİYET crashed or exited on ${{ matrix.device }} / API ${{ matrix.api }}"
-              exit 1
-            fi
-            adb shell dumpsys activity activities > test-results/android-activities.txt
-            adb shell dumpsys package com.niyet.mobile > test-results/android-package.txt
-            echo "PASS: ${{ matrix.device }} / Android API ${{ matrix.api }}"
-      - name: Record device result in Supabase
-        if: always() && github.event_name != 'pull_request'
-        env:
-          SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          QA_DEVICE_STATUS: ${{ steps.emulator-smoke.outcome }}
-          QA_PROFILE_KEY: ${{ matrix.profile_key }}
-          QA_ACCOUNT_NO: ${{ matrix.account_no }}
-          QA_DEVICE_NAME: ${{ matrix.device }}
-          QA_API_LEVEL: ${{ matrix.api }}
-        run: node qa-platform/scripts/record-device.mjs
-      - name: Upload device diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-device-${{ matrix.profile }}-api-${{ matrix.api }}-${{ github.run_number }}
-          path: test-results/
-          if-no-files-found: warn
-          retention-days: 14
-
-  finalize-qa-run:
-    name: Finalize shared QA report
-    if: always() && github.event_name != 'pull_request' && needs.build-and-unit-test.result == 'success'
-    needs: [build-and-unit-test, android-device-matrix]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: niyet-debug-apk
-          path: test-results
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Finalize run in Supabase
-        env:
-          SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          QA_BUILD_RESULT: ${{ needs.build-and-unit-test.result }}
-          QA_DEVICE_RESULT: ${{ needs.android-device-matrix.result }}
-        run: node qa-platform/scripts/finalize-run.mjs
+  android-qa:
+    uses: ./.github/workflows/app-qa-reusable-v2.yml
+    with:
+      repository_full_name: slhkurt/NIYET_V1
+      repository_ref: ${{ github.sha }}
+      app_slug: niyet
+      app_path: mobile/v0.36-complete-suite
+      package_id: com.niyet.mobile
+      build_system: expo
+      suite_key: android-smoke
+    secrets:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
