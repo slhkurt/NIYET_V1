@@ -90,7 +90,7 @@ jobs:
         with:
           gradle-version: ${{ inputs.gradle_version }}
       - name: Sync central registry to Supabase
-        if: github.event_name != 'pull_request' && secrets.SUPABASE_SERVICE_ROLE_KEY != ''
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
         working-directory: qa-platform-source
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
