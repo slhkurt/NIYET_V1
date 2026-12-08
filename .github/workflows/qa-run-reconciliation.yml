@@ -1,6 +1,11 @@
 name: QA Run Reconciliation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "qa-platform/scripts/reconcile-runs.mjs"
+      - ".github/workflows/qa-run-reconciliation.yml"
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
