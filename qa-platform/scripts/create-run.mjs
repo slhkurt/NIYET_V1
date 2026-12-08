@@ -28,5 +28,5 @@ await supabaseRequest('qa_test_runs', {
 const out = resolve(process.env.GITHUB_WORKSPACE || process.cwd(), 'test-results');
 mkdirSync(out, { recursive: true });
 writeFileSync(resolve(out, 'run-context.json'), JSON.stringify(context, null, 2));
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'created=true\\n');
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'created=true\n');
 console.log('QA run registered: ' + runId + ' (' + appSlug + ').');
