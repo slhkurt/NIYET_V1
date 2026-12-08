@@ -21,7 +21,7 @@ for (const app of registry.apps) {
   slugs.add(app.slug);
   if (!app.displayName || !app.repository || !app.appPath || !app.platform || !app.suite) throw new Error('Missing required app metadata: ' + app.slug);
   if (!['android', 'ios', 'web', 'cross_platform'].includes(app.platform)) throw new Error('Unsupported platform for ' + app.slug);
-  if (!['expo', 'gradle', 'flutter', 'web'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
+  if (!['expo', 'gradle'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
   if (app.platform === 'android' && !app.packageId) throw new Error('Android packageId is required: ' + app.slug);
   if (app.packageId) {
     if (packages.has(app.packageId)) throw new Error('Duplicate packageId: ' + app.packageId);
