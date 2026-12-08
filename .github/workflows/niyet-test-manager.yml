@@ -8,6 +8,7 @@ on:
       - "docs/pages/app/**"
       - "supabase/functions/**"
       - ".github/workflows/niyet-test-manager.yml"
+      - ".github/workflows/app-qa-reusable.yml"
       - "qa-platform/**"
   pull_request:
     branches: [main]
@@ -16,6 +17,8 @@ on:
       - "docs/pages/app/**"
       - "supabase/functions/**"
       - ".github/workflows/niyet-test-manager.yml"
+      - ".github/workflows/app-qa-reusable.yml"
+      - "qa-platform/**"
   workflow_dispatch:
   schedule:
     - cron: "30 3 * * 1-5"
@@ -133,7 +136,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: niyet-build-report-${{ github.run_number }}
-          path: mobile/v0.36-complete-suite/test-results/
+          path: test-results/
           if-no-files-found: warn
           retention-days: 14
 
