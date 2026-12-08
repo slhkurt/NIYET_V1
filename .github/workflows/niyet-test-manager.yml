@@ -155,7 +155,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 1
       matrix:
         include:
           - { device: Pixel 2, profile: pixel_2, profile_key: pixel_2_api29, account_no: 1, api: 29 }
