@@ -27,4 +27,11 @@ await supabaseRequest('qa_test_events', {
     }
   }
 });
-console.log(`QA device result recorded: ${deviceName} = ${status}`);
+if (accountNo) {
+  await supabaseRequest(`app_account_assignments?app_slug=eq.${encodeURIComponent(context.app_slug)}&account_no=eq.${accountNo}`, {
+    method: 'PATCH',
+    prefer: 'return=minimal',
+    body: { last_tested_at: new Date().toISOString() }
+  });
+}
+console.log(`QA device result recorded: ${deviceName} = ${status}; authenticated=false`);
