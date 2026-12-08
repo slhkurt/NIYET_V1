@@ -32,7 +32,7 @@ on:
         type: string
     secrets:
       SUPABASE_SERVICE_ROLE_KEY:
-        required: true
+        required: false
 
 permissions:
   contents: read
@@ -41,6 +41,8 @@ jobs:
   build:
     name: Build and register QA run
     runs-on: ubuntu-latest
+    outputs:
+      reporting_enabled: ${{ steps.register-run.outputs.created }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +110,8 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/test-results"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/test-results/app-debug.apk"
       - name: Register run in shared Supabase
+        id: register-run
+        if: github.event_name != 'pull_request' && secrets.SUPABASE_SERVICE_ROLE_KEY != ''
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -129,16 +133,20 @@ jobs:
           writeFileSync('test-results/run-context.json', JSON.stringify(context, null, 2));
           console.log('Registered QA run ' + run_id);
           NODE
+          echo "created=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}
           path: test-results/
+          if-no-files-found: warn
           retention-days: 14
 
   devices:
     name: ${{ matrix.device }} — API ${{ matrix.api }}
     needs: build
     runs-on: ubuntu-latest
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -175,7 +183,7 @@ jobs:
             adb shell dumpsys activity activities > test-results/android-activities.txt
             adb shell dumpsys package "${{ inputs.package_id }}" > test-results/android-package.txt
       - name: Record device result
-        if: always()
+        if: always() && github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
         env:
           SUPABASE_URL: ${{ inputs.supabase_url }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -208,7 +216,7 @@ jobs:
 
   finalize:
     name: Finalize shared QA report
-    if: always() && needs.build.result == 'success'
+    if: always() && needs.build.result == 'success' && needs.build.outputs.reporting_enabled == 'true'
     needs: [build, devices]
     runs-on: ubuntu-latest
     steps:
