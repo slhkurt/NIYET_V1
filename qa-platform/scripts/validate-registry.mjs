@@ -22,6 +22,15 @@ for (const app of registry.apps) {
   if (!app.displayName || !app.repository || !app.appPath || !app.platform || !app.suite) throw new Error('Missing required app metadata: ' + app.slug);
   if (!['android', 'ios', 'web', 'cross_platform'].includes(app.platform)) throw new Error('Unsupported platform for ' + app.slug);
   if (!['expo', 'gradle'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
+  if (app.buildSystem === 'gradle') {
+    const modulePath = app.gradleModulePath || 'app';
+    if (typeof modulePath !== 'string' || modulePath.startsWith('/') || modulePath.split(/[\\/]/).includes('..')) {
+      throw new Error('Gradle module path must be relative to appPath: ' + app.slug);
+    }
+  }
+  if (app.qaDefaultWebClientIdFallback && app.buildSystem !== 'gradle') {
+    throw new Error('Google client resource fallback is only supported for Gradle Android apps: ' + app.slug);
+  }
   if (app.platform === 'android' && !app.packageId) throw new Error('Android packageId is required: ' + app.slug);
   if (app.packageId) {
     if (packages.has(app.packageId)) throw new Error('Duplicate packageId: ' + app.packageId);
