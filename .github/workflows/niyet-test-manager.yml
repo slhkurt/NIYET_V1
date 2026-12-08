@@ -42,6 +42,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Sync shared app, device and account assignments
+        env:
+          SUPABASE_URL: https://cjtnmaeogjfnwyhwjprg.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node qa-platform/scripts/sync-registry.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
