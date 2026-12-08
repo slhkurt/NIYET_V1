@@ -1,0 +1,277 @@
+name: Reusable Multi-App Android QA
+
+on:
+  workflow_call:
+    inputs:
+      app_slug:
+        description: Registered application slug
+        required: true
+        type: string
+      app_path:
+        description: Application root relative to the caller repository
+        required: true
+        type: string
+      package_id:
+        description: Android applicationId
+        required: true
+        type: string
+      build_system:
+        description: expo or gradle
+        required: false
+        default: expo
+        type: string
+      gradle_version:
+        description: Gradle version for native Android projects
+        required: false
+        default: "9.1.1"
+        type: string
+      suite_key:
+        required: false
+        default: android-smoke
+        type: string
+      supabase_url:
+        required: false
+        default: https://cjtnmaeogjfnwyhwjprg.supabase.co
+        type: string
+      device_matrix_json:
+        required: false
+        default: '[{"device":"Pixel 2","profile":"pixel_2","profile_key":"pixel_2_api29","account_no":1,"api":29},{"device":"Pixel 2 XL","profile":"pixel_2_xl","profile_key":"pixel_2_xl_api30","account_no":2,"api":30},{"device":"Pixel 3","profile":"pixel_3","profile_key":"pixel_3_api31","account_no":3,"api":31},{"device":"Pixel 3 XL","profile":"pixel_3_xl","profile_key":"pixel_3_xl_api32","account_no":4,"api":32},{"device":"Pixel 3a","profile":"pixel_3a","profile_key":"pixel_3a_api33","account_no":5,"api":33},{"device":"Pixel 4","profile":"pixel_4","profile_key":"pixel_4_api34","account_no":6,"api":34},{"device":"Pixel 4 XL","profile":"pixel_4_xl","profile_key":"pixel_4_xl_api35","account_no":7,"api":35},{"device":"Pixel 4a","profile":"pixel_4a","profile_key":"pixel_4a_api30","account_no":8,"api":30},{"device":"Pixel 5","profile":"pixel_5","profile_key":"pixel_5_api32","account_no":9,"api":32},{"device":"Pixel 6","profile":"pixel_6","profile_key":"pixel_6_api33","account_no":10,"api":33},{"device":"Pixel 6 Pro","profile":"pixel_6_pro","profile_key":"pixel_6_pro_api34","account_no":11,"api":34},{"device":"Pixel 7","profile":"pixel_7","profile_key":"pixel_7_api35","account_no":12,"api":35}]'
+        type: string
+    secrets:
+      SUPABASE_SERVICE_ROLE_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Validate, build and register
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    outputs:
+      reporting_enabled: ${{ steps.register-run.outputs.created }}
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: slhkurt/NIYET_V1
+          ref: main
+          path: qa-platform-source
+      - name: Validate shared registry
+        working-directory: qa-platform-source
+        run: node qa-platform/scripts/validate-registry.mjs
+      - name: Sync central registry
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node qa-platform/scripts/sync-registry.mjs
+      - uses: actions/setup-node@v4
+        if: inputs.build_system == 'expo'
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install and validate Expo project
+        if: inputs.build_system == 'expo'
+        working-directory: ${{ inputs.app_path }}
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+          npm test --if-present
+          npx expo install --check
+          npx expo config --type public > "$GITHUB_WORKSPACE/test-results-expo-config.json"
+      - name: Generate Expo Android project
+        if: inputs.build_system == 'expo'
+        working-directory: ${{ inputs.app_path }}
+        run: CI=1 npx expo prebuild --platform android --no-install --non-interactive
+      - name: Align Expo Android namespace
+        if: inputs.build_system == 'expo'
+        working-directory: ${{ inputs.app_path }}
+        env:
+          QA_PACKAGE_ID: ${{ inputs.package_id }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          app = Path("android/app")
+          gradle = app / "build.gradle"
+          if not gradle.exists():
+              raise SystemExit("Android app/build.gradle not found")
+          text = gradle.read_text()
+          package = os.environ["QA_PACKAGE_ID"]
+          if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+", package):
+              raise SystemExit("Invalid Android package id")
+          ns = re.search(r'(?m)^\\s*namespace\\s+["\\'][^"\\']+["\\']\\s*$', text)
+          if ns:
+              indent = re.match(r"\\s*", ns.group()).group()
+              text = text[:ns.start()] + indent + 'namespace "' + package + '"' + text[ns.end():]
+          else:
+              block = re.search(r"\\bandroid\\s*\\{", text)
+              if not block: raise SystemExit("android block not found")
+              pos = text.find("{", block.start(), block.end()) + 1
+              text = text[:pos] + '\\n    namespace "' + package + '"' + text[pos:]
+          if re.search(r"\\bbuildFeatures\\s*\\{", text):
+              block = re.search(r"\\bbuildFeatures\\s*\\{", text)
+              pos = text.find("{", block.start(), block.end()) + 1
+              depth, end = 1, pos
+              while end < len(text) and depth:
+                  if text[end] == "{": depth += 1
+                  elif text[end] == "}": depth -= 1
+                  end += 1
+              if not re.search(r"\\bbuildConfig\\s+true\\b", text[pos:end]):
+                  text = text[:pos] + "\\n        buildConfig true" + text[pos:]
+          else:
+              block = re.search(r"\\bandroid\\s*\\{", text)
+              pos = text.find("{", block.start(), block.end()) + 1
+              text = text[:pos] + "\\n    buildFeatures { buildConfig true }\\n" + text[pos:]
+          gradle.write_text(text)
+          PY
+      - uses: gradle/actions/setup-gradle@v4
+        if: inputs.build_system == 'gradle'
+        with:
+          gradle-version: ${{ inputs.gradle_version }}
+      - name: Run native Gradle unit tests
+        if: inputs.build_system == 'gradle'
+        working-directory: ${{ inputs.app_path }}
+        run: gradle --no-daemon :app:testDebugUnitTest
+        continue-on-error: true
+      - name: Build Android debug APK
+        working-directory: ${{ inputs.app_path }}
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.build_system }}" = "expo" ]; then
+            cd android
+            chmod +x gradlew
+            ./gradlew --no-daemon assembleDebug
+            APK="app/build/outputs/apk/debug/app-debug.apk"
+          elif [ "${{ inputs.build_system }}" = "gradle" ]; then
+            gradle --no-daemon :app:assembleDebug
+            APK="app/build/outputs/apk/debug/app-debug.apk"
+          else
+            echo "::error::Unsupported build_system: ${{ inputs.build_system }}"
+            exit 1
+          fi
+          test -s "$APK"
+          mkdir -p "$GITHUB_WORKSPACE/test-results"
+          cp "$APK" "$GITHUB_WORKSPACE/test-results/app-debug.apk"
+      - name: Register QA run
+        id: register-run
+        if: github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true'
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_APP_SLUG: ${{ inputs.app_slug }}
+          QA_SUITE_KEY: ${{ inputs.suite_key }}
+        run: node qa-platform/scripts/create-run.mjs
+      - name: Mark reporting disabled
+        if: steps.register-run.outputs.created == ''
+        run: echo "created=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  devices:
+    name: ${{ matrix.device }} — API ${{ matrix.api }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(inputs.device_matrix_json) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: slhkurt/NIYET_V1
+          ref: main
+          path: qa-platform-source
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}
+          path: test-results
+      - name: Install, launch and smoke-test
+        id: emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -euo pipefail
+            adb install -r test-results/app-debug.apk
+            adb shell monkey -p "${{ inputs.package_id }}" -c android.intent.category.LAUNCHER 1
+            sleep 25
+            if ! adb shell pidof "${{ inputs.package_id }}" >/dev/null; then
+              mkdir -p test-results
+              adb logcat -d -t 5000 > test-results/android-logcat.txt
+              exit 1
+            fi
+            adb shell dumpsys activity activities > test-results/android-activities.txt
+            adb shell dumpsys package "${{ inputs.package_id }}" > test-results/android-package.txt
+      - name: Record device result
+        if: always() && github.event_name != 'pull_request' && env.QA_REPORTING_ENABLED == 'true' && needs.build.outputs.reporting_enabled == 'true'
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_DEVICE_STATUS: ${{ steps.emulator.outcome }}
+          QA_PROFILE_KEY: ${{ matrix.profile_key }}
+          QA_ACCOUNT_NO: ${{ matrix.account_no }}
+          QA_DEVICE_NAME: ${{ matrix.device }}
+          QA_API_LEVEL: ${{ matrix.api }}
+        run: node qa-platform/scripts/record-device.mjs
+      - name: Upload device diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-device-${{ inputs.app_slug }}-${{ matrix.profile }}-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  finalize:
+    name: Finalize central QA report
+    if: always() && needs.build.result == 'success' && needs.build.outputs.reporting_enabled == 'true'
+    needs: [build, devices]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: slhkurt/NIYET_V1
+          ref: main
+          path: qa-platform-source
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-build-${{ inputs.app_slug }}-${{ github.run_id }}
+          path: test-results
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Finalize QA run
+        working-directory: qa-platform-source
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          QA_BUILD_RESULT: ${{ needs.build.result }}
+          QA_DEVICE_RESULT: ${{ needs.devices.result }}
+        run: node qa-platform/scripts/finalize-run.mjs
