@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "platform": {
+    "name": "App QA Orchestrator",
+    "accountPool": "app_account_pool",
+    "devicePool": "device_profiles",
+    "runTable": "qa_test_runs",
+    "eventTable": "qa_test_events",
+    "timezone": "Europe/Istanbul"
+  },
+  "apps": [
+    {
+      "slug": "niyet",
+      "displayName": "NİYET",
+      "repository": "slhkurt/NIYET_V1",
+      "appPath": "mobile/v0.36-complete-suite",
+      "platform": "android",
+      "buildSystem": "expo",
+      "packageId": "com.niyet.mobile",
+      "enabled": true,
+      "suite": "android-smoke",
+      "deviceProfiles": [
+        "pixel_2_api29",
+        "pixel_2_xl_api30",
+        "pixel_3_api31",
+        "pixel_3_xl_api32",
+        "pixel_3a_api33",
+        "pixel_4_api34",
+        "pixel_4_xl_api35",
+        "pixel_4a_api30",
+        "pixel_5_api32",
+        "pixel_6_api33",
+        "pixel_6_pro_api34",
+        "pixel_7_api35"
+      ]
+    }
+  ]
+}
