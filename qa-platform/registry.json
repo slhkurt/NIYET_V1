@@ -197,6 +197,7 @@
       "suite": "android-smoke",
       "suiteConfig": {
         "checks": [
+          "backend_unit_tests",
           "unit_tests",
           "assemble_debug",
           "install",
