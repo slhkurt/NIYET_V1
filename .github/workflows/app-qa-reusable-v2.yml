@@ -27,11 +27,21 @@ on:
         required: false
         default: expo
         type: string
+      gradle_module_path:
+        description: Native Gradle module directory relative to app_path, such as app or android/app
+        required: false
+        default: app
+        type: string
       gradle_version:
         description: Gradle version used when the project has no Gradle wrapper
         required: false
         default: "8.13"
         type: string
+      qa_default_web_client_id_fallback:
+        description: Add a QA-only empty Google web client resource if the app's Firebase config is not present
+        required: false
+        default: false
+        type: boolean
       suite_key:
         required: false
         default: android-smoke
@@ -145,7 +155,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import os, re
+          import re
           app = Path("android/app")
           mains = list((app / "src/main/java").rglob("MainActivity.kt")) + list((app / "src/main/java").rglob("MainActivity.java"))
           if len(mains) != 1:
@@ -184,35 +194,62 @@ jobs:
           gradle.write_text(text)
           print("Expo namespace aligned to " + namespace)
           PY
+      - name: Prepare QA-only Google client resource fallback
+        if: inputs.build_system == 'gradle' && inputs.qa_default_web_client_id_fallback
+        working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
+        run: |
+          set -euo pipefail
+          RES="$QA_GRADLE_MODULE_PATH/src/main/res"
+          if ! grep -Rqs 'name="default_web_client_id"' "$RES" 2>/dev/null; then
+            mkdir -p "$RES/values"
+            cat > "$RES/values/qa-google-services-fallback.xml" <<'XML'
+          <resources>
+              <string name="default_web_client_id" translatable="false"></string>
+          </resources>
+          XML
+            echo "Added empty QA-only resource; no Firebase credentials or production config were generated."
+          fi
       - name: Run native Gradle unit tests
         if: inputs.build_system == 'gradle'
         working-directory: app-source/${{ inputs.app_path }}
+        env:
+          QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
         run: |
           set -euo pipefail
+          MODULE_TASK=":${QA_GRADLE_MODULE_PATH//\//:}"
           if [ -x ./gradlew ]; then
-            ./gradlew --no-daemon :app:testDebugUnitTest
+            ./gradlew --no-daemon "$MODULE_TASK:testDebugUnitTest"
           else
-            gradle --no-daemon :app:testDebugUnitTest
+            gradle --no-daemon "$MODULE_TASK:testDebugUnitTest"
           fi
       - name: Build Android debug APK
         working-directory: app-source/${{ inputs.app_path }}
         env:
           QA_BUILD_SYSTEM: ${{ inputs.build_system }}
+          QA_GRADLE_MODULE_PATH: ${{ inputs.gradle_module_path }}
         run: |
           set -euo pipefail
           if [ "$QA_BUILD_SYSTEM" = "expo" ]; then
             cd android
             chmod +x gradlew
             ./gradlew --no-daemon assembleDebug
-            APK="app/build/outputs/apk/debug/app-debug.apk"
+            MODULE_PATH="app"
           elif [ "$QA_BUILD_SYSTEM" = "gradle" ]; then
-            if [ -f gradlew ]; then chmod +x gradlew; ./gradlew --no-daemon :app:assembleDebug; else gradle --no-daemon :app:assembleDebug; fi
-            APK="app/build/outputs/apk/debug/app-debug.apk"
+            MODULE_PATH="$QA_GRADLE_MODULE_PATH"
+            MODULE_TASK=":${QA_GRADLE_MODULE_PATH//\//:}"
+            if [ -f gradlew ]; then chmod +x gradlew; ./gradlew --no-daemon "$MODULE_TASK:assembleDebug"; else gradle --no-daemon "$MODULE_TASK:assembleDebug"; fi
           else
             echo "::error::Unsupported build system: $QA_BUILD_SYSTEM"
             exit 1
           fi
-          test -s "$APK"
+          APK="$MODULE_PATH/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$APK" ]; then
+            echo "::error::Expected APK not found at $APK"
+            find . -path '*/build/outputs/apk/debug/*.apk' -type f -print
+            exit 1
+          fi
           mkdir -p "$GITHUB_WORKSPACE/test-results"
           cp "$APK" "$GITHUB_WORKSPACE/test-results/app-debug.apk"
       - name: Register QA run in Supabase
