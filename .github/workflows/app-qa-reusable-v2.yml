@@ -199,6 +199,14 @@ jobs:
           gradle.write_text(text)
           print("Expo namespace aligned to " + namespace)
           PY
+      - name: Prepare standard QA debug keystore
+        if: inputs.build_system == 'gradle'
+        working-directory: app-source/${{ inputs.app_path }}
+        run: |
+          set -euo pipefail
+          if [ ! -s debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
       - name: Prepare QA-only Google client resource fallback
         if: inputs.build_system == 'gradle' && inputs.qa_default_web_client_id_fallback
         working-directory: app-source/${{ inputs.app_path }}
