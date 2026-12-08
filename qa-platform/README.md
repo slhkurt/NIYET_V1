@@ -29,6 +29,7 @@ The control-plane tables are RLS-enabled and restricted to `service_role`. Never
 
 - `.github/workflows/app-qa-reusable-v2.yml`: reusable Expo and native Android build/test/report workflow.
 - `.github/workflows/app-qa-orchestrator.yml`: scheduled multi-app orchestration, manual app selection, and registry-change validation.
+- `.github/workflows/qa-run-reconciliation.yml` plus `qa-platform/scripts/reconcile-runs.mjs`: every 30 minutes, reconcile completed/cancelled GitHub Actions runs into Supabase so interrupted runs do not remain stuck as `running`.
 - `.github/workflows/niyet-test-manager.yml`: thin NİYET caller; no duplicated build or device matrix logic.
 - `ESIK/.github/workflows/shared-app-qa.yml` and `CVRadar/.github/workflows/shared-app-qa.yml`: app-repository callers for push/PR/manual validation.
 
@@ -68,7 +69,7 @@ jobs:
 
 ## Current test boundary
 
-The Android device suite currently checks APK installation, launcher startup, process survival, package metadata and captures logcat diagnostics on failure. Native Android projects also run their Gradle unit-test task. Per-app Gradle module paths are configurable (including nested Android modules); CV Radar's missing Google client string is supplied only as an empty QA build resource when the real Firebase config is absent, so no production credentials are fabricated. The current emulator flow is an install/launch smoke test, not a fully authenticated end-to-end user journey.
+The Android device suite currently checks APK installation, launcher startup, process survival, package metadata and captures logcat diagnostics on failure. The 12-device matrix currently uses Android API 30–35; API 29 was removed after the hosted emulator failed to boot reliably. Native Android projects also run their Gradle unit-test task. Per-app Gradle module paths are configurable (including nested Android modules); CV Radar's missing Google client string is supplied only as an empty QA build resource when the real Firebase config is absent, so no production credentials are fabricated. The current emulator flow is an install/launch smoke test, not a fully authenticated end-to-end user journey.
 
 The 12 account email strings in `app_account_pool` are placeholders only. They are not created Gmail accounts. Supabase Auth users, Google Play closed-test participants, passwords, OTPs and app login credentials are not fabricated or stored in this platform. The 14-day enrollment window is calculated only from an actual recorded join timestamp; it does not simulate Play Console participation.
 
