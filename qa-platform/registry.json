@@ -276,7 +276,8 @@
           "profileKey": "pixel_7_api35"
         }
       ],
-      "gradleVersion": "8.13"
+      "gradleVersion": "8.13",
+      "gradleModulePath": "android/app"
     },
     {
       "slug": "cvradar",
@@ -368,7 +369,9 @@
           "profileKey": "pixel_7_api35"
         }
       ],
-      "gradleVersion": "9.3.1"
+      "gradleVersion": "9.3.1",
+      "gradleModulePath": "app",
+      "qaDefaultWebClientIdFallback": true
     }
   ]
 }
