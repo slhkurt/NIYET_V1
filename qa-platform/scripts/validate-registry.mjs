@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve, relative, isAbsolute, sep } from 'node:path';
 
 const root = resolve(process.cwd());
