@@ -56,6 +56,8 @@ jobs:
     name: Validate, build and register
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      QA_REPORTING_ENABLED: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
     outputs:
       reporting_enabled: ${{ steps.register-run.outputs.created || steps.reporting-disabled.outputs.created }}
     steps:
