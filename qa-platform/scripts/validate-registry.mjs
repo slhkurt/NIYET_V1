@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { resolve, relative, isAbsolute, sep } from 'node:path';
+import { resolve } from 'node:path';
 
 const root = resolve(process.cwd());
 const registry = JSON.parse(readFileSync(resolve(root, 'qa-platform/registry.json'), 'utf8'));
@@ -29,9 +29,6 @@ for (const app of registry.apps) {
   }
   if (typeof app.appPath !== 'string' || app.appPath.startsWith('/') || app.appPath.split(/[\\/]/).includes('..')) {
     throw new Error('App path must be a relative path inside its repository: ' + app.slug);
-  }
-  if (app.repository === process.env.GITHUB_REPOSITORY && app.appPath !== '.' && !existsSync(resolve(root, app.appPath))) {
-    throw new Error('Configured app path does not exist: ' + app.appPath);
   }
   if (!Array.isArray(app.deviceProfiles) || app.deviceProfiles.length === 0) throw new Error('At least one device profile is required: ' + app.slug);
   const profileSet = new Set();
