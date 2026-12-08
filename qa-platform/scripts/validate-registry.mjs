@@ -24,8 +24,12 @@ for (const app of registry.apps) {
   if (!['expo', 'gradle'].includes(app.buildSystem)) throw new Error('Unsupported build system for ' + app.slug);
   if (app.buildSystem === 'gradle') {
     const modulePath = app.gradleModulePath || 'app';
+    const taskPath = app.gradleModuleTaskPath || 'app';
     if (typeof modulePath !== 'string' || modulePath.startsWith('/') || modulePath.split(/[\\/]/).includes('..')) {
       throw new Error('Gradle module path must be relative to appPath: ' + app.slug);
+    }
+    if (typeof taskPath !== 'string' || taskPath.startsWith(':') || taskPath.split(':').some(part => !/^[A-Za-z0-9_-]+$/.test(part))) {
+      throw new Error('Gradle task path must be a colon-free project path: ' + app.slug);
     }
   }
   if (app.qaDefaultWebClientIdFallback && app.buildSystem !== 'gradle') {
