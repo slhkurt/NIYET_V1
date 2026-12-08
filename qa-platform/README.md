@@ -32,11 +32,11 @@ The control-plane tables are RLS-enabled and restricted to `service_role`. Never
 - `.github/workflows/niyet-test-manager.yml`: thin NİYET caller; no duplicated build or device matrix logic.
 - `ESIK/.github/workflows/shared-app-qa.yml` and `CVRadar/.github/workflows/shared-app-qa.yml`: app-repository callers for push/PR/manual validation.
 
-The central orchestrator runs on weekdays at 06:30 Türkiye time and can be manually run for all apps or one selected app. Each app's 12 Android profiles run sequentially within that app's device matrix; the three app workflows may run concurrently.
+The central orchestrator runs on weekdays at 06:30 Türkiye time and can be manually run for all apps or one selected app. Each app's 12 Android profiles run sequentially within that app's device matrix; the three app workflows may run concurrently. App-repository callers run on code pushes, pull requests and manual requests; scheduling is centralized to avoid duplicate nightly runs.
 
 ## Adding a future app
 
-1. Add one entry to `qa-platform/registry.json`: unique `slug`, `displayName`, `repository`, `appPath`, `platform`, `buildSystem`, `packageId`, `suite`, `suiteConfig`, `deviceProfiles`, `accountAssignments`, and optional `schedule`.
+1. Add one entry to `qa-platform/registry.json`: unique `slug`, `displayName`, `repository`, `appPath`, `gradleModulePath` (for Gradle apps), `platform`, `buildSystem`, `packageId`, `suite`, `suiteConfig`, `deviceProfiles`, `accountAssignments`, and optional `schedule`.
 2. Use an existing device profile where possible. Account assignments are app-scoped; do not create accounts or claim enrollment until real accounts exist and are authorized.
 3. Add a matrix row to `.github/workflows/app-qa-orchestrator.yml` for scheduled central execution.
 4. Add a small caller workflow in the app repository using `slhkurt/NIYET_V1/.github/workflows/app-qa-reusable-v2.yml@main`, passing the repository, ref, app path, package ID and build adapter.
@@ -64,7 +64,7 @@ jobs:
 
 ## Current test boundary
 
-The Android device suite currently checks APK installation, launcher startup, process survival, package metadata and captures logcat diagnostics on failure. Native Android projects also run their Gradle unit-test task. The current emulator flow is an install/launch smoke test, not a fully authenticated end-to-end user journey.
+The Android device suite currently checks APK installation, launcher startup, process survival, package metadata and captures logcat diagnostics on failure. Native Android projects also run their Gradle unit-test task. Per-app Gradle module paths are configurable (including nested Android modules); CV Radar's missing Google client string is supplied only as an empty QA build resource when the real Firebase config is absent, so no production credentials are fabricated. The current emulator flow is an install/launch smoke test, not a fully authenticated end-to-end user journey.
 
 The 12 account email strings in `app_account_pool` are placeholders only. They are not created Gmail accounts. Supabase Auth users, Google Play closed-test participants, passwords, OTPs and app login credentials are not fabricated or stored in this platform. The 14-day enrollment window is calculated only from an actual recorded join timestamp; it does not simulate Play Console participation.
 
