@@ -8,7 +8,7 @@ const cors = {
   "Content-Type": "application/json",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
-const ADMIN_EMAIL = "noktasizx@gmail.com";
+const ADMIN_EMAIL = "salih.kurt.1511@gmail.com";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
