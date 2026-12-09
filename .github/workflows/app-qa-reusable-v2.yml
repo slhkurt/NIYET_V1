@@ -91,7 +91,7 @@ jobs:
       - name: Checkout shared QA platform
         uses: actions/checkout@v4
         with:
-          repository: slhkurt/NIYET_V1
+          repository: slhkurt/QA_TEST_MANAGER
           ref: main
           path: qa-platform-source
       - name: Checkout application source
@@ -311,7 +311,7 @@ jobs:
       - name: Checkout shared QA platform
         uses: actions/checkout@v4
         with:
-          repository: slhkurt/NIYET_V1
+          repository: slhkurt/QA_TEST_MANAGER
           ref: main
           path: qa-platform-source
       - name: Download built APK and run context
@@ -380,7 +380,7 @@ jobs:
       - name: Checkout shared QA platform
         uses: actions/checkout@v4
         with:
-          repository: slhkurt/NIYET_V1
+          repository: slhkurt/QA_TEST_MANAGER
           ref: main
           path: qa-platform-source
       - name: Download run context
