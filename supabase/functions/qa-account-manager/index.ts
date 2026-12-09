@@ -45,16 +45,20 @@ Deno.serve(async (req: Request) => {
       const mailbox = allowed.includes(body.mailbox_status) ? body.mailbox_status : "unknown";
       const google = allowed.includes(body.google_account_status) ? body.google_account_status : "unknown";
       const now = new Date().toISOString();
-      const placeholder = /^app\.account\d{2}@gmail\.com$/i.test(email);
+      const { data: previous, error: lookupError } = await db.from("app_account_pool")
+        .select("mailbox_created_at,mailbox_verified_at,google_account_verified_at")
+        .eq("account_no", accountNo).single();
+      if (lookupError) return json({ error: lookupError.message }, 404);
+      const placeholder = /^app\\.account\\d{2}@gmail\\.com$/i.test(email);
       const status = mailbox === "verified" && google === "verified" ? "verified" :
         [mailbox, google].some(v => ["created","verified"].includes(v)) ? "created" : "pending";
       const { error } = await db.from("app_account_pool").update({
         email, email_provider: String(body.email_provider || "").trim() || null,
         mailbox_status: mailbox,
-        mailbox_created_at: ["created","verified"].includes(mailbox) ? now : null,
-        mailbox_verified_at: mailbox === "verified" ? now : null,
+        mailbox_created_at: ["created","verified"].includes(mailbox) ? (previous.mailbox_created_at || now) : null,
+        mailbox_verified_at: mailbox === "verified" ? (previous.mailbox_verified_at || now) : null,
         google_account_status: google,
-        google_account_verified_at: google === "verified" ? now : null,
+        google_account_verified_at: google === "verified" ? (previous.google_account_verified_at || now) : null,
         is_placeholder: placeholder, status, updated_at: now,
       }).eq("account_no", accountNo);
       if (error) return json({ error: error.message }, 400);
