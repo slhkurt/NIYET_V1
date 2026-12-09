@@ -17,7 +17,7 @@ h2{font-size:18px;margin:0 0 6px}h3{font-size:14px;margin:0 0 12px}.muted{color:
 </head>
 <body><div class="wrap">
 <header class="top"><div class="brand"><div class="mark">QA</div><div><div class="eyebrow">MULTI-APP TEST CONTROL</div><h1>Hesap Merkezi</h1><div class="sub">12 hesap · 3 uygulama · 14 günlük gerçek katılım takibi</div></div></div><div class="pill">Supabase bağlantılı · Europe/Istanbul</div></header>
-<section id="login" class="panel login"><div class="eyebrow">GÜVENLİ YÖNETİCİ GİRİŞİ</div><h2>Tek kullanımlık bağlantı ile giriş</h2><p class="muted">Yönetim erişimi yalnızca yetkili e-posta hesabına açıktır. Parola veya OTP bu panelde saklanmaz.</p><div class="field"><label for="loginEmail">Yönetici e-postası</label><input id="loginEmail" type="email" value="noktasizx@gmail.com" autocomplete="email"></div><button id="sendLink" style="margin-top:12px;width:100%">Giriş bağlantısı gönder</button><p id="loginMsg" class="muted small"></p></section>
+<section id="login" class="panel login"><div class="eyebrow">GÜVENLİ YÖNETİCİ GİRİŞİ</div><h2>Tek kullanımlık bağlantı ile giriş</h2><p class="muted">Yönetim erişimi yalnızca yetkili e-posta hesabına açıktır. Parola veya OTP bu panelde saklanmaz.</p><div class="field"><label for="loginEmail">Yönetici e-postası</label><input id="loginEmail" type="email" value="salih.kurt.1511@gmail.com" autocomplete="email"></div><button id="sendLink" style="margin-top:12px;width:100%">Giriş bağlantısı gönder</button><p id="loginMsg" class="muted small"></p></section>
 <main id="dashboard" class="hidden">
 <div class="row" style="justify-content:space-between"><div><div class="eyebrow">GENEL DURUM</div><h2>Test hesabı envanteri</h2></div><div class="actions"><button class="secondary" id="refresh">Yenile</button><button class="ghost" id="logout">Çıkış yap</button></div></div>
 <div class="stats" style="margin-top:14px">
@@ -38,7 +38,7 @@ h2{font-size:18px;margin:0 0 6px}h3{font-size:14px;margin:0 0 12px}.muted{color:
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const SUPABASE_URL="https://cjtnmaeogjfnwyhwjprg.supabase.co";
 const SUPABASE_KEY="sb_publishable_GR9qtxLLbmcR7z7e15-PkQ_45KMrQdS";
-const ADMIN_EMAIL="noktasizx@gmail.com";
+const ADMIN_EMAIL="salih.kurt.1511@gmail.com";
 const client=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let accounts=[],assignments=[],apps=[],session=null;
