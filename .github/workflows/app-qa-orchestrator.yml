@@ -21,9 +21,6 @@ on:
           - niyet
           - esik
           - cvradar
-  schedule:
-    - cron: "30 4 * * *"
-
 permissions:
   contents: read
 
