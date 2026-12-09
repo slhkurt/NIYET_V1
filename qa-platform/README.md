@@ -89,3 +89,17 @@ Open GitHub Actions in `slhkurt/NIYET_V1`, select **Multi-App QA Orchestrator**,
 - `niyet`, `esik`, or `cvradar` to test one app.
 
 Build artifacts and per-device diagnostics are retained for 14 days.
+
+
+## QA account manager
+
+The authenticated account-management UI is published at:
+
+- `https://slhkurt.github.io/NIYET_V1/qa-manager/`
+- Source: `docs/pages/qa-manager/index.html`
+- Backend: Supabase Edge Function `qa-account-manager` (JWT required; admin email allowlist: `noktasizx@gmail.com`).
+- Schema extension: `supabase/migrations/20261209120000_extend_test_account_identity_and_verification.sql`.
+
+The dashboard uses Supabase email magic-link authentication and calls the Edge Function; the service-role key remains server-side. It manages the existing 12 account records and 36 per-app assignments. It tracks mailbox and Google Account verification separately and records actual Play Console enrollment status/date per app. It never creates external mailboxes or Google Accounts, never stores passwords/OTPs, and never treats placeholder email strings as testers. The 14-day period is based on the actual `external_enrollment_joined_at` timestamp.
+
+Admin access is restricted server-side to the configured owner email. Change the allowlist in both the Edge Function and dashboard login constant only when the account owner changes.
