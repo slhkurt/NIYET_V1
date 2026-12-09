@@ -33,7 +33,7 @@ The control-plane tables are RLS-enabled and restricted to `service_role`. Never
 - `.github/workflows/niyet-test-manager.yml`: thin NİYET caller; no duplicated build or device matrix logic.
 - `ESIK/.github/workflows/shared-app-qa.yml` and `CVRadar/.github/workflows/shared-app-qa.yml`: app-repository callers for push/PR/manual validation.
 
-The central orchestrator runs on weekdays at 06:30 Türkiye time and can be manually run for all apps or one selected app. Each app's 12 Android profiles run sequentially within that app's device matrix; the three app workflows may run concurrently. App-repository callers run on code pushes, pull requests and manual requests; scheduling is centralized to avoid duplicate nightly runs.
+The central orchestrator runs on weekdays at 06:30 Türkiye time and can be manually run for all apps or one selected app. Each app's 12 Android profiles run with up to three emulator jobs concurrently; the three app workflows may run concurrently. This caps the central matrix at up to nine concurrent emulator jobs across all three apps. App-repository callers run on code pushes, pull requests and manual requests; scheduling is centralized to avoid duplicate nightly runs.
 
 ## Saved Supabase dashboard
 
