@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: niyet-release-aab-${{ github.run_id }}
+  group: niyet-release-aab-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
