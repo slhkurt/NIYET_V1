@@ -16,7 +16,7 @@ h2{font-size:18px;margin:0 0 6px}h3{font-size:14px;margin:0 0 12px}.muted{color:
 </style>
 </head>
 <body><div class="wrap">
-<header class="top"><div class="brand"><div class="mark">QA</div><div><div class="eyebrow">MULTI-APP TEST CONTROL</div><h1>Hesap Merkezi</h1><div class="sub">12 hesap · 3 uygulama · 14 günlük gerçek katılım takibi</div></div></div><div class="pill">Supabase bağlantılı · Europe/Istanbul</div></header>
+<header class="top"><div class="brand"><div class="mark">QA</div><div><div class="eyebrow">MULTI-APP TEST CONTROL</div><h1>Hesap Merkezi</h1><div class="sub">12 hesap · 3 uygulama · 36 cihaz profili · gerçek katılım takibi</div></div></div><div class="pill">Supabase bağlantılı · Europe/Istanbul</div></header>
 <section id="login" class="panel login"><div class="eyebrow">GÜVENLİ YÖNETİCİ GİRİŞİ</div><h2>Tek kullanımlık bağlantı ile giriş</h2><p class="muted">Yönetim erişimi yalnızca yetkili e-posta hesabına açıktır. Parola veya OTP bu panelde saklanmaz.</p><div class="field"><label for="loginEmail">Yönetici e-postası</label><input id="loginEmail" type="email" value="salih.kurt.1511@gmail.com" autocomplete="email"></div><button id="sendLink" style="margin-top:12px;width:100%">Giriş bağlantısı gönder</button><p id="loginMsg" class="muted small"></p></section>
 <main id="dashboard" class="hidden">
 <div class="row" style="justify-content:space-between"><div><div class="eyebrow">GENEL DURUM</div><h2>Test hesabı envanteri</h2></div><div class="actions"><button class="secondary" id="refresh">Yenile</button><button class="ghost" id="logout">Çıkış yap</button></div></div>
@@ -24,6 +24,10 @@ h2{font-size:18px;margin:0 0 6px}h3{font-size:14px;margin:0 0 12px}.muted{color:
 <div class="stat"><strong id="sTotal">12</strong><span>Hesap kaydı</span></div><div class="stat"><strong id="sMailbox">0</strong><span>Doğrulanmış posta kutusu</span></div><div class="stat"><strong id="sGoogle">0</strong><span>Doğrulanmış Google hesabı</span></div><div class="stat"><strong id="sAuth">0</strong><span>NİYET Supabase Auth</span></div><div class="stat"><strong id="sJoined">0</strong><span>Gerçek Play katılımı</span></div>
 </div>
 <div id="flash" class="flash" role="status"></div>
+<section class="panel">
+<div class="toolbar"><div><h2>Son otomasyon testleri</h2><div class="muted small">NİYET, EŞİK ve CV Radar için merkezi derleme ve cihaz testleri. Giriş doğrulaması ayrı gösterilir; başlatma testi başarılı diye oturum açma başarılı sayılmaz.</div></div><span class="pill">QA_TEST_MANAGER</span></div>
+<div class="table-wrap"><table style="min-width:920px"><thead><tr><th>Uygulama</th><th>Durum</th><th>Derleme</th><th>Cihaz sonuçları</th><th>Kimlik doğrulama</th><th>Başlangıç</th><th>GitHub Actions</th></tr></thead><tbody id="qaRunsBody"><tr><td colspan="7" class="muted">Test kayıtları yükleniyor…</td></tr></tbody></table></div>
+</section>
 <section class="panel"><div class="toolbar"><div><h2>12 hesap kaydı</h2><div class="muted small">E-posta sağlayıcısı, posta kutusu, Google hesabı ve Supabase Auth bağlantı durumlarını izle. Supabase Auth bağlantısı yalnızca NİYET içindir; EŞİK ayrı Supabase projesi, CV Radar Firebase kullanır. Şifre/OTP girme veya kaydetme.</div></div><div class="row"><button class="secondary" id="syncAuth">NİYET Supabase Auth eşleştir</button><input id="accountSearch" placeholder="E-posta veya hesap no ara"></div></div>
 <div class="table-wrap"><table><thead><tr><th>No</th><th>E-posta</th><th>Sağlayıcı</th><th>Posta kutusu</th><th>Google hesabı</th><th>Supabase Auth</th><th>Durum</th><th></th></tr></thead><tbody id="accountsBody"></tbody></table></div>
 <div class="notice">Önemli: Bu panel dış e-posta sağlayıcılarında posta kutusu veya Google hesabı oluşturmaz. Buradaki “Doğrulandı” durumları senin gerçek kayıt/doğrulama işlemini tamamladığını belirtir. Yer tutucu adresler Play test kullanıcısı sayılmaz.</div>
@@ -42,18 +46,29 @@ const ADMIN_EMAIL="salih.kurt.1511@gmail.com";
 const AUTH_REDIRECT_URL="https://slhkurt.github.io/NIYET_V1/qa-manager/";
 const client=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let accounts=[],assignments=[],apps=[],session=null;
+let accounts=[],assignments=[],apps=[],qaRuns=[],session=null;
 const labels={unknown:"Bilinmiyor",not_created:"Oluşturulmadı",created:"Oluşturuldu",verified:"Doğrulandı",invalid:"Geçersiz",pending:"Bekliyor",invited:"Davet edildi",joined:"Katıldı",active:"Aktif",completed:"Tamamlandı",removed:"Çıkarıldı",not_required:"Gerekli değil"};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=d=>d?new Date(d).toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"}):"—";
 function flash(msg,error=false){$("flash").textContent=msg;$("flash").className="flash"+(error?" error":"");$("flash").style.display="block";setTimeout(()=>$("flash").style.display="none",5000)}
 async function api(payload=null){const token=session?.access_token;if(!token)throw Error("Oturum bulunamadı.");const res=await fetch(SUPABASE_URL+"/functions/v1/qa-account-manager",{method:payload?"POST":"GET",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},...(payload?{body:JSON.stringify(payload)}:{})});const data=await res.json();if(!res.ok)throw Error(data.error||"Sunucu isteği başarısız.");return data}
-async function load(){const data=await api();accounts=data.accounts||[];assignments=data.assignments||[];apps=data.apps||[];render()}
+async function load(){const data=await api();accounts=data.accounts||[];assignments=data.assignments||[];apps=data.apps||[];qaRuns=data.qaRuns||[];render()}
 function render(){
  $("dashboard").classList.remove("hidden");$("login").classList.add("hidden");
  $("sTotal").textContent=accounts.length;$("sMailbox").textContent=accounts.filter(a=>a.mailbox_status==="verified"&&!a.is_placeholder).length;$("sGoogle").textContent=accounts.filter(a=>a.google_account_status==="verified"&&!a.is_placeholder).length;$("sAuth").textContent=accounts.filter(a=>!!a.supabase_auth_user_id&&!a.is_placeholder).length;$("sJoined").textContent=assignments.filter(a=>["joined","active","completed"].includes(a.external_enrollment_status)&&a.external_enrollment_joined_at).length;
  $("appFilter").innerHTML='<option value="all">Tüm uygulamalar</option>'+apps.map(a=>'<option value="'+esc(a.app_slug)+'">'+esc(a.display_name)+'</option>').join("");
- renderAccounts();renderEnrollments();
+ renderAccounts();renderEnrollments();renderQaRuns();
+}
+function renderQaRuns(){
+ const names={niyet:"NİYET",esik:"EŞİK",cvradar:"CV Radar"};
+ const statusLabels={running:"Çalışıyor",passed:"Başarılı",failed:"Hata",cancelled:"İptal"};
+ $("qaRunsBody").innerHTML=qaRuns.map(run=>{
+  const status=run.status||"unknown";
+  const statusClass=status==="passed"?"good":status==="failed"||status==="cancelled"?"bad":"warn";
+  const deviceText=Number(run.recorded_devices||0)===0?"Henüz cihaz sonucu yok":Number(run.passed_devices||0)+"/"+Number(run.expected_devices||12)+" geçti · "+Number(run.failed_devices||0)+" başarısız";
+  const action=run.workflow_run_id?'<a href="https://github.com/slhkurt/QA_TEST_MANAGER/actions/runs/'+encodeURIComponent(run.workflow_run_id)+'" target="_blank" rel="noopener">Çalışma #'+esc(run.workflow_run_id)+'</a>':"—";
+  return '<tr><td><strong>'+esc(names[run.app_slug]||run.app_slug)+'</strong><div class="muted small">'+esc(run.suite_key||"")+'</div></td><td><span class="status '+statusClass+'">'+esc(statusLabels[status]||status)+'</span></td><td>'+esc(run.build_result||"Bekliyor")+'</td><td>'+esc(deviceText)+'</td><td><span class="status '+(run.authentication_verified?"good":"warn")+'">'+(run.authentication_verified?"Doğrulandı":"Test edilmedi")+'</span></td><td>'+fmt(run.started_at)+'</td><td>'+action+'</td></tr>';
+ }).join("")||'<tr><td colspan="7" class="muted">Henüz otomasyon çalışması kaydı yok.</td></tr>';
 }
 function renderAccounts(){const q=$("accountSearch").value.toLowerCase();$("accountsBody").innerHTML=accounts.filter(a=>String(a.account_no).includes(q)||String(a.email).toLowerCase().includes(q)).map(a=>'<tr data-account="'+a.account_no+'"><td><strong>#'+a.account_no+'</strong><div class="muted small">'+esc(a.account_label)+'</div></td><td><input class="email" data-f="email" value="'+esc(a.email)+'" type="email"></td><td><input data-f="provider" placeholder="Gmail / Outlook..." value="'+esc(a.email_provider||"")+'"></td><td><select data-f="mailbox">'+opts(["unknown","not_created","created","verified","invalid"],a.mailbox_status)+'</select></td><td><select data-f="google">'+opts(["unknown","not_created","created","verified","invalid"],a.google_account_status)+'</select></td><td><span class="status '+(a.supabase_auth_user_id?"good":"warn")+'">'+(a.supabase_auth_user_id?"Bağlı":"Eksik")+'</span></td><td><span class="status '+(a.is_placeholder?"warn":a.status==="verified"?"good":"")+'">'+(a.is_placeholder?"Yer tutucu":esc(labels[a.status]||a.status))+'</span></td><td><button class="saveAccount" data-no="'+a.account_no+'">Kaydet</button></td></tr>').join("")}
 function opts(values,current){return values.map(v=>'<option value="'+v+'" '+(v===current?"selected":"")+'>'+labels[v]+'</option>').join("")}
