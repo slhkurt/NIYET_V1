@@ -36,6 +36,38 @@ Deno.serve(async (req: Request) => {
 
     if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
     const body = await req.json();
+    if (body.action === "sync_supabase_auth_links") {
+      const { data: accounts, error: accountsError } = await db.from("app_account_pool")
+        .select("account_no,email,supabase_auth_user_id,is_placeholder")
+        .eq("is_placeholder", false);
+      if (accountsError) return json({ error: accountsError.message }, 500);
+      const { data: userPage, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (usersError) return json({ error: usersError.message }, 500);
+      const usersByEmail = new Map((userPage.users || [])
+        .filter((user) => user.email)
+        .map((user) => [user.email.toLowerCase(), user.id]));
+      let linked = 0;
+      let unchanged = 0;
+      let missing = 0;
+      for (const account of accounts || []) {
+        const userId = account.email ? usersByEmail.get(account.email.toLowerCase()) : null;
+        if (!userId) {
+          missing++;
+          continue;
+        }
+        if (account.supabase_auth_user_id === userId) {
+          unchanged++;
+          continue;
+        }
+        const { error } = await db.from("app_account_pool")
+          .update({ supabase_auth_user_id: userId, updated_at: new Date().toISOString() })
+          .eq("account_no", account.account_no);
+        if (error) return json({ error: error.message }, 400);
+        linked++;
+      }
+      return json({ ok: true, linked, unchanged, missing });
+    }
+
     if (body.action === "save_account") {
       const accountNo = Number(body.account_no);
       const email = String(body.email || "").trim().toLowerCase();
