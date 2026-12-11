@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
         .select("mailbox_created_at,mailbox_verified_at,google_account_verified_at")
         .eq("account_no", accountNo).single();
       if (lookupError) return json({ error: lookupError.message }, 404);
-      const placeholder = /^app\\.account\\d{2}@gmail\\.com$/i.test(email);
+      const placeholder = /^app\.account\d{2}@gmail\.com$/i.test(email);
       const status = mailbox === "verified" && google === "verified" ? "verified" :
         [mailbox, google].some(v => ["created","verified"].includes(v)) ? "created" : "pending";
       const { error } = await db.from("app_account_pool").update({
