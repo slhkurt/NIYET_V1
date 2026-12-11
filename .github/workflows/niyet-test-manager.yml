@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: niyet-app-qa-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # Build, emulator matrix and reporting are maintained centrally in the shared workflow.
   android-qa:
